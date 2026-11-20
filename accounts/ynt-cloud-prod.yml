@@ -1,0 +1,9 @@
+account:
+  name: "ynt-cloud-prod"
+  code: "prod"
+  alias: "襄阳"
+  account: "1132272424860690"
+  region: "cn-shanghai"
+  description: "平台生产账号"  
+  tags:
+    account_code: "prod"
