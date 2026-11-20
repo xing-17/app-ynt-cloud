@@ -1,0 +1,10 @@
+name: app-ynt-cloud
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.12
+  - nodejs=20
+  - setuptools
+  - wheel
+  - pip
