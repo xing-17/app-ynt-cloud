@@ -139,6 +139,29 @@ class TestIWorkspaceObjectFromYaml:
         assert not isinstance(exc.value, DefinitionError)
 
 
+class TestIWorkspaceObjectSource:
+    def test_source_is_resolved_path_of_yaml(self, tmp_path):
+        path = _write(tmp_path, "sample:\n  name: n\n  code: c\n")
+        obj = _Sample.from_yaml(str(path))
+        assert isinstance(obj.source, Path)
+        assert obj.source == path.resolve()
+
+    def test_source_resolves_relative_path(self, tmp_path, monkeypatch):
+        path = _write(tmp_path, "sample:\n  name: n\n  code: c\n")
+        monkeypatch.chdir(tmp_path)
+        assert _Sample.from_yaml(path.name).source == path.resolve()
+
+    def test_source_is_not_dumped_in_mapping(self, tmp_path):
+        path = _write(tmp_path, "sample:\n  name: n\n  code: c\n")
+        obj = _Sample.from_yaml(path)
+        assert "source" not in obj.to_mapping()
+        assert "_source" not in obj.to_mapping()
+
+    def test_source_unset_for_directly_constructed_instance(self):
+        _s = _Sample(name="n", code="c").source
+        assert _s is None
+
+
 class TestIWorkspaceObjectFromYamlTemplating:
     def test_renders_reference_to_sibling_field(self, tmp_path):
         path = _write(

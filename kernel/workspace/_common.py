@@ -9,11 +9,15 @@ from typing import (
 )
 
 import yaml
-from jinja2 import Template, TemplateError
+from jinja2 import (
+    Template,
+    TemplateError,
+)
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    PrivateAttr,
     ValidationError,
     computed_field,
 )
@@ -90,6 +94,8 @@ class IWorkspaceObject(BaseModel):
         description="The tags of the workspace object",
     )
 
+    _source: Path = PrivateAttr(default=None)
+
     @computed_field
     @property
     def headline(self) -> str:
@@ -136,6 +142,7 @@ class IWorkspaceObject(BaseModel):
         try:
             _content = data[cls.kind]
             _workspace: Self = cls.model_validate(_content)
+            _workspace._source = path  # Set the private attribute
         except ValidationError as e:
             _msg: str = f"Workspace object validation error: {e}"
             raise DefinitionError(_msg) from e
@@ -147,3 +154,7 @@ class IWorkspaceObject(BaseModel):
             mode="json",
             exclude={"headline"},
         )
+
+    @property
+    def source(self) -> Path:
+        return self._source

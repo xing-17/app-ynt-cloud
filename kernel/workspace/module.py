@@ -36,3 +36,7 @@ class Module(IWorkspaceObject):
     # [Inherited] alias: str
     # [Inherited] description: str
     # [Inherited] tags: Mapping[str, str]
+
+    @property
+    def path(self) -> str:
+        return str(self.source.parent)
