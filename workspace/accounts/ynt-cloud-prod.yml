@@ -7,3 +7,33 @@ account:
   description: "平台生产账号"  
   tags:
     account_code: "prod"
+
+  resources:
+    # ----- Storage resources -----
+    bucket:
+
+      # --- 数据湖存储桶 ---
+      datalake:
+        name: "{{ account.name }}-datalake"
+        region: "{{ account.region }}"
+        tags:
+          resource_level: "account"
+          resource_name: "datalake"
+      
+      infralake:
+        name: "{{ account.name }}-infralake"
+        region: "{{ account.region }}"
+        tags:
+          resource_level: "account"
+          resource_name: "infralake"
+    
+    # ----- Network resources -----
+    vpc:
+
+      # --- VPC 虚拟私有云配置 --- 
+      main:
+        name: "{{ account.name }}-main"
+        cidr: "10.0.0.0/16"
+        tags:
+          resource_level: "account"
+          resource_name: "main"
