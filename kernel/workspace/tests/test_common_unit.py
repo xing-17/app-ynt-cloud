@@ -137,3 +137,43 @@ class TestIWorkspaceObjectFromYaml:
         with pytest.raises(WorkspaceObjectError) as exc:
             _Sample.from_yaml(tmp_path)
         assert not isinstance(exc.value, DefinitionError)
+
+
+class TestIWorkspaceObjectFromYamlTemplating:
+    def test_renders_reference_to_sibling_field(self, tmp_path):
+        path = _write(
+            tmp_path,
+            'sample:\n  name: n\n  code: c\n  alias: "{{ sample.name }}-x"\n',
+        )
+        assert _Sample.from_yaml(path).alias == "n-x"
+
+    def test_renders_reference_inside_nested_mapping(self, tmp_path):
+        path = _write(
+            tmp_path,
+            "sample:\n"
+            "  name: n\n"
+            "  code: c\n"
+            "  child:\n"
+            '    ref: "{{ sample.name }}-{{ sample.code }}"\n',
+        )
+        assert _Sample.from_yaml(path).child == {"ref": "n-c"}
+
+    def test_plain_yaml_without_placeholders_is_unchanged(self, tmp_path):
+        path = _write(tmp_path, "sample:\n  name: n\n  code: c\n")
+        assert _Sample.from_yaml(path).to_mapping()["name"] == "n"
+
+    def test_unquoted_placeholder_raises_definition_error(self, tmp_path):
+        path = _write(
+            tmp_path,
+            "sample:\n  name: n\n  code: c\n  alias: {{ sample.name }}\n",
+        )
+        with pytest.raises(DefinitionError, match="Failed to read YAML"):
+            _Sample.from_yaml(path)
+
+    def test_reference_to_undefined_root_raises_workspace_object_error(self, tmp_path):
+        path = _write(
+            tmp_path,
+            'sample:\n  name: n\n  code: c\n  alias: "{{ missing.name }}"\n',
+        )
+        with pytest.raises(WorkspaceObjectError):
+            _Sample.from_yaml(path)

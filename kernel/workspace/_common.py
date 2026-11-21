@@ -8,6 +8,7 @@ from typing import (
 )
 
 import yaml
+from jinja2 import Template, TemplateError
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -98,8 +99,14 @@ class IWorkspaceObject(BaseModel):
 
         # Read and parse the YAML file
         try:
-            with open(path, "r") as f:
-                data = yaml.safe_load(f)
+            with open(path, "r", encoding="utf-8") as f:
+                raw: str = f.read()
+                data = yaml.safe_load(raw)
+                # First pass is the render context;
+                # only dicts can be rendered
+                if isinstance(data, dict):
+                    data = yaml.safe_load(Template(raw).render(**data))
+
         except yaml.YAMLError as e:
             _msg: str = f"Failed to read YAML file: {e}"
             raise DefinitionError(_msg)
@@ -109,6 +116,10 @@ class IWorkspaceObject(BaseModel):
         except Exception as e:
             _msg: str = f"Unexpected error: {e}"
             raise WorkspaceObjectError(_msg)
+        except TemplateError as e:
+            _msg: str = f"Template rendering error: {e}"
+            raise WorkspaceObjectError(_msg)
+
         if not isinstance(data, dict):
             _msg: str = "Workspace object must be dictionary at top level"
             raise DefinitionError(_msg)
