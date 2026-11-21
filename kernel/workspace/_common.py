@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import (
+    Any,
     ClassVar,
     Mapping,
     Self,
@@ -79,6 +80,10 @@ class IWorkspaceObject(BaseModel):
     description: str = Field(
         default="",
         description="The description of the workspace object",
+    )
+    resources: Mapping[str, Any] = Field(
+        default_factory=dict,
+        description="The resources of the workspace object",
     )
     tags: Mapping[str, str] = Field(
         default_factory=dict,
