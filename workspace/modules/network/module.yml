@@ -1,0 +1,7 @@
+module:
+  name: network
+  code: network
+  description: Network module for managing network resources
+  tags:
+    module_code: network
+  
