@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import ClassVar
 
 from ._common import IWorkspaceObject
@@ -38,5 +39,9 @@ class Module(IWorkspaceObject):
     # [Inherited] tags: Mapping[str, str]
 
     @property
-    def path(self) -> str:
-        return str(self.source.parent)
+    def path(self) -> Path:
+        return self.source.parent
+
+    @property
+    def endpoint(self) -> Path:
+        return self.path / "module.py"
