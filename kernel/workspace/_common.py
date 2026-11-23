@@ -22,6 +22,8 @@ from pydantic import (
     computed_field,
 )
 
+from kernel.util.path import IPath
+
 from ._errors import (
     DefinitionError,
     WorkspaceObjectError,
@@ -106,7 +108,7 @@ class IWorkspaceObject(BaseModel):
         cls,
         path: str | Path,
     ) -> Self:
-        path: Path = Path(path).expanduser().resolve()
+        path: Path = IPath.resolve(path)
 
         # Read and parse the YAML file
         try:
