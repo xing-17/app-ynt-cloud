@@ -248,6 +248,10 @@ class Workspace:
         _module = self.get_module(name=module, code=module)
         self.stream.info(f"Found module {_module.headline}")
 
-        _context = DeployContext(platform=_platform, account=_account, module=_module)
+        _context = DeployContext(
+            platform=_platform,
+            account=_account,
+            module=_module,
+        )
         self.stream.info("Context overlay OK")
         return _context
