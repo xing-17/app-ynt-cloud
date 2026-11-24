@@ -1,0 +1,63 @@
+from __future__ import annotations
+
+from typing import ClassVar
+
+from pydantic import (
+    Field,
+    computed_field,
+)
+
+from ._base import IDomainObject
+
+
+class Platform(IDomainObject):
+    """
+    Platform domain object, defined under the `platform` YAML key.
+
+    Attributes:
+    ----------
+        headline (str):
+            `<name>`, with ` (<alias>)` appended when alias is set.
+
+    Args:
+    ----------
+        name (str):
+            Platform name
+        code (str):
+            Platform code
+        account (str | None):
+            Platform account, default is None
+        region (str | None):
+            Platform region, default is None
+        alias (str):
+            Platform alias
+        description (str):
+            Platform description
+        tags (Mapping[str, str]):
+            Platform tags
+
+    """
+
+    kind: ClassVar[str] = "platform"
+
+    # [Inherited] name: str
+    # [Inherited] code: str
+    # [Inherited] alias: str
+    # [Inherited] description: str
+    # [Inherited] tags: Mapping[str, str]
+    account: str | None = Field(
+        default=None,
+        description="[Optional] The account of the platform",
+    )
+    region: str | None = Field(
+        default=None,
+        description="[Optional] The region of the platform",
+    )
+
+    @computed_field
+    @property
+    def headline(self) -> str:
+        _headline: str = f"{self.name}"
+        if self.alias:
+            _headline += f" ({self.alias})"
+        return _headline
