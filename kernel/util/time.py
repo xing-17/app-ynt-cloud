@@ -8,20 +8,15 @@ class ITime:
     """
     Time helpers: timezone resolution and timezone-aware "now".
 
-    A timezone argument can be an IANA name (`"Asia/Shanghai"`), a `ZoneInfo`,
-    or None (UTC). An invalid name falls back to UTC unless `strict=True`.
-
     Methods:
     ----------
         default_timezone (ZoneInfo):
             e.g. `ITime.default_timezone()`; always UTC
         resolve_timezone (ZoneInfo):
-            e.g. `ITime.resolve_timezone("Asia/Shanghai", strict=True)`;
-            `strict=True` raises `ZoneInfoNotFoundError` / `ValueError` for an
-            invalid name instead of falling back to UTC
+            e.g. `ITime.resolve_timezone("Asia/Shanghai")`; None gives UTC, an invalid
+            name gives UTC or, with `strict=True`, raises
         current_datetime (datetime):
-            e.g. `ITime.current_datetime("UTC", strict=True)`; timezone-aware
-            "now" in the resolved timezone
+            e.g. `ITime.current_datetime("UTC")`; timezone-aware now
 
     """
 

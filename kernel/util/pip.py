@@ -10,6 +10,25 @@ from .path import IPath
 
 
 class IPip:
+    """
+    Pip helpers: validate a requirement and download it without dependencies.
+
+    `package_pattern` and `version_pattern` are regex strings (pydantic-compatible);
+    both start with an alphanumeric so a value is never read as a pip option.
+    `timeout` is the default in seconds.
+
+    Methods:
+    ----------
+        resolve_specification (str):
+            e.g. `IPip.resolve_specification("requests", "2.31.0")` gives `requests==2.31.0`;
+            raises `ValueError` for an empty or invalid package or version
+        download (list[Path]):
+            e.g. `IPip.download("~/wheels", "requests", flags=["--no-binary=:all:"])`;
+            creates `path`, returns every file in it sorted; `flags` is passed to pip
+            unchecked; raises `RuntimeError` if pip fails or times out
+
+    """
+
     package_pattern: ClassVar[str] = r"^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$"
     version_pattern: ClassVar[str] = r"^[A-Za-z0-9][A-Za-z0-9.+!_-]*$"
     timeout: ClassVar[int] = 600

@@ -7,20 +7,18 @@ class IEnviron:
     """
     Environment variable helpers: thin wrappers around `os.environ`.
 
-    `set` mutates the process-wide environment (visible to every thread and to
-    child processes started afterwards); to pass extra variables to a single
-    child process only, merge them into a copy from `to_mapping` instead.
-
     Methods:
     ----------
         get (str | None):
-            e.g. `IEnviron.get("HOME", "/tmp")`; returns `default` (None unless
-            given) if the variable is not set
+            e.g. `IEnviron.get("HOME", "/tmp")`; `default` if the variable is unset
+        require (bool):
+            e.g. `IEnviron.require("TOKEN")`; True if set and non-empty; when unset,
+            raises `RuntimeError` (`strict=True`) or returns False
         set (None):
-            e.g. `IEnviron.set("MODE", "dev")`; overwrites an existing value
+            e.g. `IEnviron.set("MODE", "dev", overwrite=False)`; changes the whole
+            process environment, so prefer a `to_mapping` copy for one child process
         to_mapping (dict[str, str]):
-            e.g. `{**IEnviron.to_mapping(), "MODE": "dev"}`; returns a snapshot
-            copy, so mutating it does not affect the process environment
+            e.g. `{**IEnviron.to_mapping(), "MODE": "dev"}`; a snapshot copy
 
     """
 
