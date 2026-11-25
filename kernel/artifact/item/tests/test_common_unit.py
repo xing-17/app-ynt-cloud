@@ -290,3 +290,32 @@ class TestResolve:
         _a.resolve()
         _b.resolve()
         assert siblings(_a.path) == ["a", "b"]
+
+
+class TestFromMapping:
+    def test_inverse_of_to_mapping(self, tmp_path):
+        _a = GithubRepo(name="r", path=tmp_path / "r", url="https://github.com/octo/demo", ref="v1")
+        _b = GithubRepo.from_mapping(_a.to_mapping(), tmp_path / "r")
+        assert _b == _a
+
+    def test_kind_may_be_omitted_on_concrete_class(self, tmp_path):
+        _a = PYPICode.from_mapping({"name": "c", "package": "demo"}, tmp_path / "c")
+        assert _a.kind is ArtifactKind.PYPI_CODE
+        assert _a.path == (tmp_path / "c").resolve()
+
+    def test_returns_the_called_class(self, tmp_path):
+        _a = PYPIWheel.from_mapping(
+            {"name": "w", "package": "demo", "py_version": "3.11", "platform": "win_amd64"},
+            tmp_path,
+        )
+        assert type(_a) is PYPIWheel
+
+    def test_kind_of_other_class_rejected(self, tmp_path):
+        with pytest.raises(ValidationError):
+            GithubRepo.from_mapping({"kind": "PYPI_CODE", "name": "c", "package": "demo"}, tmp_path)
+
+    def test_path_in_data_is_overridden(self, tmp_path):
+        _a = PYPICode.from_mapping(
+            {"name": "c", "package": "demo", "path": "/elsewhere"}, tmp_path / "c"
+        )
+        assert _a.path == (tmp_path / "c").resolve()

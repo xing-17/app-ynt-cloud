@@ -6,7 +6,7 @@ import shutil
 import tempfile
 from enum import StrEnum
 from pathlib import Path
-from typing import ClassVar
+from typing import Any, ClassVar, Mapping, Self
 
 from pydantic import (
     BaseModel,
@@ -77,6 +77,10 @@ class BaseArtifact(BaseModel):
             fetches the artifact into `path` unless already there and returns `content_path`
         to_mapping (dict):
             JSON-compatible description of the artifact, without `path`
+        from_mapping (BaseArtifact):
+            inverse of `to_mapping` on the class it is called on, with `path` supplied;
+            `kind` may be omitted on a concrete class. Use `Artifact.from_mapping` when
+            the class is not known
         put_metafile (None):
             writes the metafile into a directory
 
@@ -103,6 +107,14 @@ class BaseArtifact(BaseModel):
         exclude=True,
         description="directory owning this artifact",
     )
+
+    @classmethod
+    def from_mapping(
+        cls,
+        data: Mapping[str, Any],
+        path: str | Path,
+    ) -> Self:
+        return cls.model_validate({**data, "path": path})
 
     @field_validator("name")
     @classmethod
