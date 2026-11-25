@@ -51,7 +51,7 @@ class ArtifactKind(StrEnum):
 
 class BaseArtifact(BaseModel):
     """
-    One artifact, stored in its own directory; created and placed by an `ArtifactGroup`.
+    One artifact, stored in its own directory; created and placed by an `ArtifactStore`.
 
     Subclasses narrow `kind` to a `Literal` so a union of artifacts can be
     discriminated on it, and implement `_fetch`.
