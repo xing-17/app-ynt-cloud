@@ -10,10 +10,8 @@ from .path import IPath
 
 
 class IPip:
-    package_pattern: ClassVar[re.Pattern] = re.compile(
-        r"^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$"
-    )
-    version_pattern: ClassVar[re.Pattern] = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+!_-]*$")
+    package_pattern: ClassVar[str] = r"^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$"
+    version_pattern: ClassVar[str] = r"^[A-Za-z0-9][A-Za-z0-9.+!_-]*$"
     timeout: ClassVar[int] = 600
 
     @staticmethod
@@ -23,17 +21,17 @@ class IPip:
     ) -> str:
         if not package:
             raise ValueError("package must not be empty")
-        if not IPip.package_pattern.fullmatch(package):
+        if not re.fullmatch(IPip.package_pattern, package):
             raise ValueError(f"Invalid package: {package}")
         if version:
-            if not IPip.version_pattern.fullmatch(version):
+            if not re.fullmatch(IPip.version_pattern, version):
                 raise ValueError(f"Invalid version: {version}")
         return f"{package}=={version}" if version else package
 
     @staticmethod
     def download(
-        package: str,
         path: Path | str,
+        package: str,
         version: str | None = None,
         flags: list[str] | None = None,
         timeout: int | None = None,
