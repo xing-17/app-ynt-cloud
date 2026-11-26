@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from typing import Any, ClassVar, Mapping, Self
+from pathlib import Path
+from typing import Any, Mapping, Self
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    field_validator,
+    model_validator,
 )
 
 from ._key import PackageItemKey, PackageItemNameField
@@ -18,8 +19,6 @@ class BasePackageItem(BaseModel):
         frozen=True,
         extra="forbid",
     )
-    metafile: ClassVar[str] = ".metafile.json"
-    dirname: ClassVar[str] = ".package"
 
     name: PackageItemNameField = Field(
         ...,
@@ -31,12 +30,17 @@ class BasePackageItem(BaseModel):
         description="The kind of the package item",
     )
 
-    # A validator, not an Annotated type, so subclasses narrowing `kind` to a Literal keep it
-    @field_validator("kind", mode="before")
+    # On the model, as pydantic rejects a before-validator on a discriminator field
+    @model_validator(mode="before")
     @classmethod
-    def _ensure_kind(cls, value):
-        _kind = PackageItemKind.from_string(value)
-        return _kind
+    def _ensure_kind(cls, data):
+        if isinstance(data, dict) and isinstance(data.get("kind"), str):
+            return {
+                **data,
+                "kind": PackageItemKind.from_string(data["kind"]),
+            }
+        else:
+            return data
 
     @property
     def key(self) -> PackageItemKey:
@@ -51,3 +55,10 @@ class BasePackageItem(BaseModel):
         data: Mapping[str, Any],
     ) -> Self:
         return cls.model_validate(data)
+
+    def fetch(
+        self,
+        dest: Path,
+    ) -> dict:
+        """Fill the existing empty directory `dest` and return facts learned on the way, e.g. a commit sha."""
+        raise NotImplementedError
