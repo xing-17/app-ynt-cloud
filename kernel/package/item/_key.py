@@ -32,6 +32,29 @@ PackageItemKindField = Annotated[
 
 
 class PackageItemKey(BaseModel):
+    """
+    Represents the key of a package item, consisting of its kind and name.
+
+    Attributes:
+    ----------
+        name (PackageItemNameField):
+            The name of the package item
+        kind (PackageItemKind):
+            The kind of the package item
+
+    Methods:
+    ----------
+        from_string (PackageItemKey):
+            Creates an instance from a string of the form `<kind>/<name>` or `<kind>:<name>`
+        value (str):
+            Returns the string representation in the form `<kind>/<name>`
+        identifier (str):
+            Returns the string representation in the form `<kind>:<name>`
+        locate (Path):
+            Returns the path to the package item under a given base path
+
+    """
+
     model_config = ConfigDict(
         frozen=True,
         extra="forbid",

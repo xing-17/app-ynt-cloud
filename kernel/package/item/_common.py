@@ -15,6 +15,25 @@ from ._kind import PackageItemKind
 
 
 class BasePackageItem(BaseModel):
+    """
+    Base class for package items.
+
+    Attributes:
+    ----------
+        name (PackageItemNameField):
+            The name of the package item
+        kind (PackageItemKind):
+            The kind of the package item
+
+    Methods:
+    ----------
+        from_mapping (BasePackageItem):
+            Creates an instance from a mapping
+        fetch (dict):
+            Fills the existing empty directory `dest` and returns facts learned on the way
+
+    """
+
     model_config = ConfigDict(
         frozen=True,
         extra="forbid",
