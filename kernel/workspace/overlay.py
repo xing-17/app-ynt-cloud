@@ -5,6 +5,7 @@ from typing import Mapping
 from omegaconf import DictConfig, OmegaConf
 
 from kernel.domain import Account, Module, Platform
+from kernel.util.environ import IEnviron
 
 
 class Overlay:
@@ -33,6 +34,9 @@ class Overlay:
             and `resources.bucket`; a missing key raises
         tags (DictConfig):
             Merged and read-only tags
+        dotenv (dict[str, str]):
+            Dotenv values merged in the same order; a fresh copy on each access.
+            Not part of `to_mapping`, since it may hold secrets
 
     Args:
     ----------
@@ -43,6 +47,9 @@ class Overlay:
     ----------
         to_mapping (dict):
             Plain dict of codes, ids, stack, resources and tags
+        inject (None):
+            e.g. `overlay.inject(overwrite=False)`; writes `dotenv` into the whole
+            process environment via `IEnviron`, overriding existing variables by default
 
     """
 
@@ -63,6 +70,7 @@ class Overlay:
         self.stack: str = self._resolve_stack()
         self.resources: DictConfig = self._overlay_resources()
         self.tags: DictConfig = self._overlay_tags()
+        self._dotenv: dict[str, str] = self._overlay_dotenv()
 
     def _resolve_stack(self) -> str:
         _pcode: str = self.platform.code
@@ -85,6 +93,16 @@ class Overlay:
             self.module.tags,
         ]
         return self._overlay(_layers)
+
+    def _overlay_dotenv(self) -> dict[str, str]:
+        _merged: dict[str, str] = {}
+        for _obj in (
+            self.platform,
+            self.account,
+            self.module,
+        ):
+            _merged.update(_obj.dotenv)
+        return _merged
 
     def _overlay(
         self,
@@ -109,3 +127,18 @@ class Overlay:
             "resources": OmegaConf.to_container(self.resources),
             "tags": OmegaConf.to_container(self.tags),
         }
+
+    @property
+    def dotenv(self) -> dict[str, str]:
+        return dict(self._dotenv)
+
+    def inject(
+        self,
+        overwrite: bool = True,
+    ) -> None:
+        for _key, _value in self._dotenv.items():
+            IEnviron.set(
+                _key,
+                _value,
+                overwrite=overwrite,
+            )

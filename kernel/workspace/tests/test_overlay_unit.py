@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 import pytest
 from omegaconf.errors import ConfigAttributeError, ConfigKeyError, ReadonlyConfigError
 
@@ -93,3 +95,64 @@ class TestOverlayToMapping:
             "resources": {"bucket": {"name": "x"}},
             "tags": {"t": "p"},
         }
+
+
+def _with_dotenv(overlay_kwargs: dict[str, dict[str, str]]):
+    _platform = Platform(name="p", code="pc")
+    _account = Account(name="a", code="ac", account="1", region="cn-shanghai")
+    _module = Module(name="m", code="mc")
+    _platform._dotenv = overlay_kwargs.get("platform", {})
+    _account._dotenv = overlay_kwargs.get("account", {})
+    _module._dotenv = overlay_kwargs.get("module", {})
+    return Overlay(platform=_platform, account=_account, module=_module)
+
+
+class TestOverlayDotenv:
+    def test_merges_with_later_layer_winning(self):
+        overlay = _with_dotenv(
+            {
+                "platform": {"A": "p", "B": "p"},
+                "account": {"B": "a", "C": "a"},
+                "module": {"C": "m"},
+            }
+        )
+        assert overlay.dotenv == {"A": "p", "B": "a", "C": "m"}
+
+    def test_empty_by_default(self):
+        assert _overlay().dotenv == {}
+
+    def test_returns_a_copy(self):
+        overlay = _with_dotenv({"account": {"A": "1"}})
+        overlay.dotenv["A"] = "x"
+        assert overlay.dotenv == {"A": "1"}
+
+    def test_is_excluded_from_to_mapping(self):
+        overlay = _with_dotenv({"account": {"SECRET": "s"}})
+        assert "SECRET" not in str(overlay.to_mapping())
+
+
+class TestOverlayInject:
+    _KEY = "YNT_TEST_OVERLAY_KEY"
+
+    @pytest.fixture(autouse=True)
+    def _clean(self, monkeypatch):
+        monkeypatch.setenv(self._KEY, "")
+        monkeypatch.delenv(self._KEY)
+
+    def test_sets_process_environment(self):
+        _with_dotenv({"account": {self._KEY: "v"}}).inject()
+        assert os.environ[self._KEY] == "v"
+
+    def test_overrides_existing_by_default(self, monkeypatch):
+        monkeypatch.setenv(self._KEY, "old")
+        _with_dotenv({"account": {self._KEY: "new"}}).inject()
+        assert os.environ[self._KEY] == "new"
+
+    def test_overwrite_false_keeps_existing(self, monkeypatch):
+        monkeypatch.setenv(self._KEY, "old")
+        _with_dotenv({"account": {self._KEY: "new"}}).inject(overwrite=False)
+        assert os.environ[self._KEY] == "old"
+
+    def test_construction_does_not_inject(self):
+        _with_dotenv({"account": {self._KEY: "v"}})
+        assert self._KEY not in os.environ
