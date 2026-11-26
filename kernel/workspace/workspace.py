@@ -15,6 +15,7 @@ from kernel.domain import (
     Module,
     Platform,
 )
+from kernel.package.store import PackageStore
 from kernel.workspace.overlay import Overlay
 
 # Generic concept set interface for managing collections
@@ -47,8 +48,10 @@ class Workspace:
             `<workspace>/accounts`
         platforms_path (Path):
             `<workspace>/platforms`
-        package_path (Path):
+        packages_path (Path):
             `<workspace>/packages`
+        packages (PackageStore):
+            e.g. `workspace.packages.add({...})`, rooted at `packages_path`
         platforms (list[Platform]):
             e.g. `workspace.platforms[0].code`
         accounts (list[Account]):
@@ -87,7 +90,10 @@ class Workspace:
             name="workspace",
             level="INFO",
             handlers=[
-                FileGroup(name="workspace", path=self.log_path),
+                FileGroup(
+                    name="workspace",
+                    path=self.log_path,
+                ),
                 ColorConsoleGroup(),
             ],
         )
@@ -107,10 +113,11 @@ class Workspace:
             path=self.workspace_path / "platforms",
             check=True,
         )
-        self.package_path: Path = self._resolve_path(
+        self.packages_path: Path = self._resolve_path(
             path=self.workspace_path / "packages",
             ensure=True,
         )
+        self.package_store: PackageStore = PackageStore(self.packages_path)
         self.platforms: list[Platform] = self._resolve_platforms()
         self.accounts: list[Account] = self._resolve_accounts()
         self.modules: list[Module] = self._resolve_modules()

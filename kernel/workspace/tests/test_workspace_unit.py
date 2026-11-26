@@ -65,12 +65,15 @@ class TestWorkspacePaths:
         assert ws.modules_path == _root / "workspace/modules"
         assert ws.accounts_path == _root / "workspace/accounts"
         assert ws.platforms_path == _root / "workspace/platforms"
-        assert ws.package_path == _root / "workspace/packages"
+        assert ws.packages_path == _root / "workspace/packages"
         assert ws.log_path == _root / ".logs"
 
     def test_creates_packages_and_logs_dirs(self, ws):
-        assert ws.package_path.is_dir()
+        assert ws.packages_path.is_dir()
         assert ws.log_path.is_dir()
+
+    def test_package_store_is_rooted_in_workspace(self, ws):
+        assert ws.package_store.path == ws.packages_path
 
     @pytest.mark.parametrize("missing", ["modules", "accounts", "platforms"])
     def test_missing_required_dir_raises(self, root, missing):
