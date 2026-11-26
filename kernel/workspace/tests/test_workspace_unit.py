@@ -181,12 +181,12 @@ class TestWorkspaceOverlay:
     def test_returns_overlay(self, ws):
         result = ws.overlay(platform="pc", account="ac", module="net")
         assert isinstance(result, Overlay)
-        assert result.stack == "pc-ac-net"
+        assert result.stack == "pc-ac-net-stack"
         assert result.tags == {"p": "pc"}
 
     def test_accepts_names_and_codes(self, ws):
         result = ws.overlay(platform="plat", account="acct", module="network")
-        assert result.stack == "pc-ac-net"
+        assert result.stack == "pc-ac-net-stack"
 
     @pytest.mark.parametrize(
         "kwargs",

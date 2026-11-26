@@ -26,7 +26,7 @@ class TestOverlayObjects:
         overlay = _overlay()
         assert overlay.account_id == "1"
         assert overlay.region == "cn-shanghai"
-        assert overlay.stack == "pc-ac-mc"
+        assert overlay.stack == "pc-ac-mc-stack"
 
 
 class TestOverlayTags:
@@ -89,7 +89,7 @@ class TestOverlayToMapping:
             "module": "mc",
             "account_id": "1",
             "region": "cn-shanghai",
-            "stack": "pc-ac-mc",
+            "stack": "pc-ac-mc-stack",
             "resources": {"bucket": {"name": "x"}},
             "tags": {"t": "p"},
         }

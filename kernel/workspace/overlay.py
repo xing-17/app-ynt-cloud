@@ -68,7 +68,7 @@ class Overlay:
         _pcode: str = self.platform.code
         _acode: str = self.account.code
         _mcode: str = self.module.code
-        return f"{_pcode}-{_acode}-{_mcode}"
+        return f"{_pcode}-{_acode}-{_mcode}-stack"
 
     def _overlay_resources(self) -> DictConfig:
         _layers: list[Mapping] = [
