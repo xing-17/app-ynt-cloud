@@ -22,6 +22,7 @@ from pydantic import (
     computed_field,
 )
 
+from kernel.util.dotenv import IDotenv
 from kernel.util.path import IPath
 
 from ._errors import (
@@ -42,6 +43,12 @@ class IDomainObject(BaseModel):
             Human-readable one-line summary, derived from the fields.
         source (Path):
             YAML file the object was loaded from; set by `from_yaml`.
+        dotenv_path (Path | None):
+            Fixed `<source dir>/<source stem>.env`, e.g. `accounts/prod.env`;
+            None when there is no source.
+        dotenv (dict[str, str]):
+            Values read from `dotenv_path` by `from_yaml`; empty if the file is
+            missing. Kept out of `to_mapping` since it may hold secrets.
 
     Args:
     ----------
@@ -104,6 +111,7 @@ class IDomainObject(BaseModel):
     )
 
     _source: Path = PrivateAttr(default=None)
+    _dotenv: dict[str, str] = PrivateAttr(default_factory=dict)
 
     @computed_field
     @property
@@ -152,6 +160,7 @@ class IDomainObject(BaseModel):
             _content = data[cls.kind]
             _domain: Self = cls.model_validate(_content)
             _domain._source = path  # Set the private attribute
+            _domain._dotenv = IDotenv.read(_domain.dotenv_path)
         except ValidationError as e:
             _msg: str = f"Domain object validation error: {e}"
             raise DefinitionError(_msg) from e
@@ -167,3 +176,13 @@ class IDomainObject(BaseModel):
     @property
     def source(self) -> Path:
         return self._source
+
+    @property
+    def dotenv_path(self) -> Path | None:
+        if self._source is None:
+            return None
+        return self._source.with_suffix(".env")
+
+    @property
+    def dotenv(self) -> dict[str, str]:
+        return dict(self._dotenv)

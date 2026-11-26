@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ._base import IDomainObject
+from ._common import IDomainObject
 from ._errors import (
     DefinitionError,
     DomainObjectError,

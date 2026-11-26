@@ -7,7 +7,7 @@ from pydantic import (
     computed_field,
 )
 
-from ._base import IDomainObject
+from ._common import IDomainObject
 
 
 class Platform(IDomainObject):

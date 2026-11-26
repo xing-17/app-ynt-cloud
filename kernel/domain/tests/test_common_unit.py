@@ -139,6 +139,41 @@ class TestIDomainObjectFromYaml:
         assert not isinstance(exc.value, DefinitionError)
 
 
+class TestIDomainObjectDotenv:
+    def test_without_source_has_no_path_and_empty_dotenv(self):
+        obj = _Sample(name="n", code="c")
+        assert obj.dotenv_path is None
+        assert obj.dotenv == {}
+
+    def test_from_yaml_loads_sibling_env_file(self, tmp_path):
+        path = _write(tmp_path, "sample:\n  name: n\n  code: c\n")
+        (tmp_path / "sample.env").write_text("TOKEN=abc\n")
+        obj = _Sample.from_yaml(path)
+        assert obj.dotenv_path == path.with_suffix(".env")
+        assert obj.dotenv == {"TOKEN": "abc"}
+
+    def test_from_yaml_missing_env_file_gives_empty_dotenv(self, tmp_path):
+        path = _write(tmp_path, "sample:\n  name: n\n  code: c\n")
+        assert _Sample.from_yaml(path).dotenv == {}
+
+    def test_env_files_are_per_object_in_a_shared_directory(self, tmp_path):
+        a = tmp_path / "a.yml"
+        b = tmp_path / "b.yml"
+        a.write_text("sample:\n  name: a\n  code: a\n")
+        b.write_text("sample:\n  name: b\n  code: b\n")
+        (tmp_path / "a.env").write_text("K=1\n")
+        assert _Sample.from_yaml(a).dotenv == {"K": "1"}
+        assert _Sample.from_yaml(b).dotenv == {}
+
+    def test_dotenv_is_a_copy_and_excluded_from_to_mapping(self, tmp_path):
+        path = _write(tmp_path, "sample:\n  name: n\n  code: c\n")
+        (tmp_path / "sample.env").write_text("TOKEN=abc\n")
+        obj = _Sample.from_yaml(path)
+        obj.dotenv["TOKEN"] = "changed"
+        assert obj.dotenv == {"TOKEN": "abc"}
+        assert "TOKEN" not in str(obj.to_mapping())
+
+
 class TestIDomainObjectSource:
     def test_source_is_resolved_path_of_yaml(self, tmp_path):
         path = _write(tmp_path, "sample:\n  name: n\n  code: c\n")

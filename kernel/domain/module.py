@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import ClassVar
 
-from ._base import IDomainObject
+from ._common import IDomainObject
 
 
 class Module(IDomainObject):
