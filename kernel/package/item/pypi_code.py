@@ -99,7 +99,7 @@ class PYPICode(BasePackageItem):
         archive: Path,
         dest: Path,
     ) -> None:
-        dest.mkdir(parents=True, exist_ok=True)
+        IPath.resolve_dir(dest, ensure=True)
         if archive.suffix == ".zip":
             with zipfile.ZipFile(archive) as _zip:
                 _zip.extractall(dest)

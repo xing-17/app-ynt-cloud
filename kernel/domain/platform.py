@@ -33,6 +33,8 @@ class Platform(IDomainObject):
             Platform alias
         description (str):
             Platform description
+        resources (Mapping[str, Any]):
+            Platform resources
         tags (Mapping[str, str]):
             Platform tags
 

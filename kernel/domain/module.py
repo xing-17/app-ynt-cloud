@@ -14,6 +14,10 @@ class Module(IDomainObject):
     ----------
         headline (str):
             `<name>`, inherited from IDomainObject.
+        path (Path):
+            Directory holding `module.yml`
+        endpoint (Path):
+            `<path>/module.py`
 
     Args:
     ----------
@@ -25,6 +29,8 @@ class Module(IDomainObject):
             Module alias
         description (str):
             Module description
+        resources (Mapping[str, Any]):
+            Module resources
         tags (Mapping[str, str]):
             Module tags
 

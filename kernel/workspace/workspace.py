@@ -13,9 +13,11 @@ from kernel.domain import (
     Account,
     IDomainObject,
     Module,
+    NotFoundError,
     Platform,
 )
 from kernel.package.store import PackageStore
+from kernel.util.path import IPath
 from kernel.workspace.overlay import Overlay
 
 # Generic concept set interface for managing collections
@@ -50,8 +52,10 @@ class Workspace:
             `<workspace>/platforms`
         packages_path (Path):
             `<workspace>/packages`
-        packages (PackageStore):
-            e.g. `workspace.packages.add({...})`, rooted at `packages_path`
+        package_store (PackageStore):
+            e.g. `workspace.package_store.add({...})`, rooted at `packages_path`
+        stream (EventStream):
+            Event stream writing to `log_path` and the console
         platforms (list[Platform]):
             e.g. `workspace.platforms[0].code`
         accounts (list[Account]):
@@ -68,7 +72,7 @@ class Workspace:
     ----------
         get_platform / get_account / get_module (Platform | Account | Module):
             Look up by `name` or `code`, the first match wins; raises
-            ValueError if neither is given, LookupError if nothing matches
+            ValueError if neither is given, NotFoundError (a LookupError) if nothing matches
         overlay (Overlay):
             e.g. `workspace.overlay(platform="ynt", account="prod", module="network")`;
             each argument may be either the name or the code
@@ -128,7 +132,7 @@ class Workspace:
     ) -> Path:
         if not path:
             path = self.default_root
-        _path = Path(path).expanduser().resolve()
+        _path: Path = IPath.resolve(path)
         if not _path.exists():
             raise FileNotFoundError(f"Path not found: {_path}")
         if not _path.is_dir():
@@ -141,13 +145,14 @@ class Workspace:
         check: bool = False,
         ensure: bool = False,
     ) -> Path:
-        _path = Path(path).expanduser().resolve()
+        # Not `IPath.resolve_dir(check=True)`: it cannot tell a file from a missing path
+        _path: Path = IPath.resolve(path)
         if check and not _path.exists():
             raise FileNotFoundError(f"Path not found: {_path}")
         if check and not _path.is_dir():
             raise NotADirectoryError(f"Path is not a directory: {_path}")
-        if ensure and not _path.exists():
-            _path.mkdir(parents=True, exist_ok=True)
+        if ensure:
+            IPath.resolve_dir(_path, ensure=True)
         return _path
 
     def _resolve_platforms(self) -> list[Platform]:
@@ -220,7 +225,7 @@ class Workspace:
                 return _platform
             if code and _platform.code == code:
                 return _platform
-        raise LookupError("Platform not found")
+        raise NotFoundError("Platform not found")
 
     def get_account(
         self,
@@ -233,7 +238,7 @@ class Workspace:
                 return _account
             if code and _account.code == code:
                 return _account
-        raise LookupError("Account not found")
+        raise NotFoundError("Account not found")
 
     def get_module(
         self,
@@ -246,7 +251,7 @@ class Workspace:
                 return _module
             if code and _module.code == code:
                 return _module
-        raise LookupError("Module not found")
+        raise NotFoundError("Module not found")
 
     def overlay(
         self,

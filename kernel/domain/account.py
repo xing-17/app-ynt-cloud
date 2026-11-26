@@ -33,6 +33,8 @@ class Account(IDomainObject):
             Account alias
         description (str):
             Account description
+        resources (Mapping[str, Any]):
+            Account resources
         tags (Mapping[str, str]):
             Account tags
 

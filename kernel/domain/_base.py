@@ -40,6 +40,8 @@ class IDomainObject(BaseModel):
             Top-level YAML key under which the object is defined.
         headline (str):
             Human-readable one-line summary, derived from the fields.
+        source (Path):
+            YAML file the object was loaded from; set by `from_yaml`.
 
     Args:
     ----------
@@ -51,14 +53,19 @@ class IDomainObject(BaseModel):
             Object alias
         description (str):
             Object description
+        resources (Mapping[str, Any]):
+            Object resources
         tags (Mapping[str, str]):
             Object tags
 
     Methods:
     ----------
-        from_yaml(path: str | Path) -> Self:
-            Build an instance from the `kind` section of a YAML file;
+        from_yaml (Self):
+            Build an instance from the `kind` section of a YAML file, which is first
+            rendered as a Jinja template against its own top-level keys;
             raises DefinitionError if invalid.
+        to_mapping (dict):
+            JSON-compatible dump without `headline`.
 
     """
 
@@ -126,11 +133,11 @@ class IDomainObject(BaseModel):
         except FileNotFoundError as e:
             _msg: str = f"YAML not found: {e}"
             raise DefinitionError(_msg)
-        except Exception as e:
-            _msg: str = f"Unexpected error: {e}"
-            raise DomainObjectError(_msg)
         except TemplateError as e:
             _msg: str = f"Template rendering error: {e}"
+            raise DomainObjectError(_msg)
+        except Exception as e:
+            _msg: str = f"Unexpected error: {e}"
             raise DomainObjectError(_msg)
 
         if not isinstance(data, dict):

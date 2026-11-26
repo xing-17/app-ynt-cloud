@@ -98,16 +98,6 @@ class Overlay:
         OmegaConf.set_readonly(_merged, True)
         return _merged
 
-    def _resolve_keys(
-        self,
-        keys: str | list[str] | None = None,
-    ) -> list[str]:
-        if keys is None:
-            return []
-        if isinstance(keys, str):
-            return [keys]
-        return keys
-
     def to_mapping(self) -> dict:
         return {
             "platform": self.platform.code,
