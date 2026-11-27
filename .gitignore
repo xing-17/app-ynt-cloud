@@ -82,3 +82,4 @@ config.json
 # Local environment files
 .env
 .env.local
+*.env
