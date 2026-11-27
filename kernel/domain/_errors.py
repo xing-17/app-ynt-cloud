@@ -23,3 +23,9 @@ class NotFoundError(DomainObjectError, KeyError):
     """Lookup by name or code found nothing."""
 
     pass
+
+
+class DependencyCycleError(DomainObjectError):
+    """Module `depends_on` entries form a cycle."""
+
+    pass

@@ -16,3 +16,14 @@ class TestModule:
         obj = Module.from_yaml(path)
         assert obj.name == "n"
         assert obj.tags == {"team": "x"}
+
+
+class TestModuleDependsOn:
+    def test_defaults_to_empty_and_is_not_shared(self):
+        assert Module(name="a", code="a").depends_on == []
+        assert Module(name="a", code="a").depends_on is not Module(name="b", code="b").depends_on
+
+    def test_loaded_from_yaml(self, tmp_path):
+        _file = tmp_path / "module.yml"
+        _file.write_text("module:\n  name: n\n  code: n\n  depends_on: [storage]\n")
+        assert Module.from_yaml(_file).depends_on == ["storage"]

@@ -3,6 +3,7 @@ from __future__ import annotations
 from ._common import IDomainObject
 from ._errors import (
     DefinitionError,
+    DependencyCycleError,
     DomainObjectError,
     DuplicateError,
     NotFoundError,
@@ -14,6 +15,7 @@ from .platform import Platform
 __all__ = [
     "Account",
     "DefinitionError",
+    "DependencyCycleError",
     "DomainObjectError",
     "DuplicateError",
     "IDomainObject",

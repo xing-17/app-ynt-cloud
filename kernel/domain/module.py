@@ -3,6 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import ClassVar
 
+from pydantic import Field
+
 from ._common import IDomainObject
 
 
@@ -33,6 +35,9 @@ class Module(IDomainObject):
             Module resources
         tags (Mapping[str, str]):
             Module tags
+        depends_on (list[str]):
+            Names or codes of modules to deploy before this one; resolved and
+            ordered by `Workspace.resolve_order`
 
     """
 
@@ -43,6 +48,10 @@ class Module(IDomainObject):
     # [Inherited] alias: str
     # [Inherited] description: str
     # [Inherited] tags: Mapping[str, str]
+    depends_on: list[str] = Field(
+        default_factory=list,
+        description="Modules that must be deployed before this one",
+    )
 
     @property
     def path(self) -> Path:
