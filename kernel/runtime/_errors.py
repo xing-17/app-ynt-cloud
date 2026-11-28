@@ -19,6 +19,12 @@ class UpstreamError(ModuleRuntimeError, KeyError):
     pass
 
 
+class StackNameError(ModuleRuntimeError, ValueError):
+    """The running Pulumi stack is not named as the workspace derives it."""
+
+    pass
+
+
 class ModuleLoadError(ModuleRuntimeError):
     """`module.py` is missing or does not follow the module convention."""
 

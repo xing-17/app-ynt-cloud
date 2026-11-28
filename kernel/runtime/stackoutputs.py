@@ -15,9 +15,13 @@ import pulumi
 from ._errors import OutputError
 
 
-class Outputs(Mapping[str, Any]):
+class StackOutputs(Mapping[str, Any]):
     """
     Validated outputs of one module, as `{key: Pulumi input}`.
+
+    Keys are lowercase words joined by `_` or `/`, e.g. `vpc/main/id`. Values are plain
+    values or Pulumi `Output`s; `None`, empty strings and whole resources are rejected.
+    Secrets must be passed as `Output.secret(...)`.
 
     Args:
     ----------
@@ -26,11 +30,11 @@ class Outputs(Mapping[str, Any]):
 
     Methods:
     ----------
-        of (Outputs):
-            e.g. `Outputs.of(build(overlay, upstream))`
+        of (StackOutputs):
+            e.g. `StackOutputs.of(build(overlay, upstream))`
         export (None):
             e.g. `outputs.export()`; `pulumi.export` for each item, or `method`
-            when given as the argument to `export()`
+            when given
 
     """
 
@@ -42,7 +46,7 @@ class Outputs(Mapping[str, Any]):
     ):
         if not isinstance(value, Mapping):
             _type_repr: str = repr(type(value))
-            _msg: str = f"Outputs must be a mapping, got {_type_repr}"
+            _msg: str = f"StackOutputs must be a mapping, got {_type_repr}"
             raise OutputError(_msg)
 
         _items: dict[str, Any] = {}
@@ -54,16 +58,16 @@ class Outputs(Mapping[str, Any]):
     @classmethod
     def of(
         cls,
-        value: Mapping[str, Any],
-    ) -> Outputs:
-        return cls(value)
+        value: Mapping[str, Any] | None = None,
+    ) -> StackOutputs:
+        return cls(value or {})
 
     @staticmethod
     def _check(
         key: Any,
         value: Any,
     ) -> None:
-        if not isinstance(key, str) or not Outputs.key_pattern.match(key):
+        if not isinstance(key, str) or not StackOutputs.key_pattern.match(key):
             _msg: str = f"Invalid output key {key!r}: expected something like 'vpc/some_name/id'"
             raise OutputError(_msg)
         if value is None or value == "":
