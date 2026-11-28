@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Mapping
+from typing import Any, Mapping
 
 from omegaconf import DictConfig, OmegaConf
 
@@ -142,3 +142,15 @@ class Overlay:
                 _value,
                 overwrite=overwrite,
             )
+
+    def get_resources(
+        self,
+        keys: list[str] | None = None,
+    ) -> dict[str, Any]:
+        _node: DictConfig = self.resources
+        if keys is not None:
+            _node = OmegaConf.create({k: self.resources[k] for k in keys})  # missing key raises
+        return OmegaConf.to_container(_node, resolve=True)
+
+    def get_tags(self) -> dict:
+        return OmegaConf.to_container(self.tags)

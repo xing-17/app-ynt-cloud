@@ -51,6 +51,26 @@ class TestOverlayTags:
             overlay.tags.a = "x"
 
 
+class TestOverlayGetTags:
+    def test_returns_plain_merged_dict(self):
+        overlay = _overlay(
+            platform={"tags": {"a": "p", "b": "p"}},
+            module={"tags": {"b": "m"}},
+        )
+        _tags = overlay.get_tags()
+        assert type(_tags) is dict
+        assert _tags == {"a": "p", "b": "m"}
+
+    def test_empty_by_default(self):
+        assert _overlay().get_tags() == {}
+
+    def test_result_is_writable_and_detached(self):
+        overlay = _overlay(platform={"tags": {"a": "p"}})
+        _tags = overlay.get_tags()
+        _tags["extra"] = "x"
+        assert overlay.tags == {"a": "p"}
+
+
 class TestOverlayResources:
     def test_supports_item_and_attribute_access(self):
         overlay = _overlay(account={"resources": {"bucket": {"datalake": {"name": "x"}}}})
@@ -77,6 +97,48 @@ class TestOverlayResources:
         overlay = _overlay(account={"resources": {"bucket": {"name": "x"}}})
         with pytest.raises(ReadonlyConfigError):
             overlay.resources.bucket.name = "y"
+
+
+class TestOverlayGetResources:
+    _RESOURCES = {
+        "bucket": {"datalake": {"name": "x"}},
+        "vpc": {"main": {"cidr": "10.0.0.0/16"}},
+    }
+
+    def test_returns_all_as_plain_dict(self):
+        overlay = _overlay(account={"resources": self._RESOURCES})
+        _resources = overlay.get_resources()
+        assert type(_resources) is dict
+        assert type(_resources["bucket"]["datalake"]) is dict
+        assert _resources == self._RESOURCES
+
+    def test_keys_select_a_subset(self):
+        overlay = _overlay(account={"resources": self._RESOURCES})
+        _resources = overlay.get_resources(keys=["vpc"])
+        assert type(_resources["vpc"]["main"]) is dict
+        assert _resources == {"vpc": self._RESOURCES["vpc"]}
+
+    def test_empty_keys_returns_empty(self):
+        overlay = _overlay(account={"resources": self._RESOURCES})
+        assert overlay.get_resources(keys=[]) == {}
+
+    def test_missing_key_raises(self):
+        overlay = _overlay(account={"resources": self._RESOURCES})
+        with pytest.raises(ConfigKeyError):
+            overlay.get_resources(keys=["vpc", "missing"])
+
+    def test_reflects_merged_layers(self):
+        overlay = _overlay(
+            account={"resources": {"bucket": {"a": {"name": "a"}}}},
+            module={"resources": {"bucket": {"a": {"name": "A"}}}},
+        )
+        assert overlay.get_resources() == {"bucket": {"a": {"name": "A"}}}
+
+    def test_result_is_writable_and_detached(self):
+        overlay = _overlay(account={"resources": self._RESOURCES})
+        _resources = overlay.get_resources()
+        _resources["bucket"]["datalake"]["name"] = "changed"
+        assert overlay.resources.bucket.datalake.name == "x"
 
 
 class TestOverlayToMapping:
