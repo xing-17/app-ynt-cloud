@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from kernel.domain import DependencyCycleError, DuplicateError, Module, NotFoundError
-from kernel.workspace import ModuleGraph
+from kernel.workspace.graph import ModuleGraph
 
 
 def _m(code: str, *depends_on: str, name: str | None = None) -> Module:

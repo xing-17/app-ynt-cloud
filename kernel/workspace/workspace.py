@@ -63,9 +63,9 @@ class Workspace:
             e.g. `workspace.accounts[0].code`
         modules (list[Module]):
             e.g. `workspace.modules[0].code`
-        graph (ModuleGraph):
-            e.g. `workspace.graph.order(["network"])`; built from `modules` on load,
-            so a duplicate code, unknown dependency or cycle fails the whole load
+
+    The module dependency graph is built from `modules` on load and kept private,
+    so a duplicate code, unknown dependency or cycle fails the whole load.
 
     Args:
     ----------
@@ -75,11 +75,15 @@ class Workspace:
     Methods:
     ----------
         get_platform / get_account / get_module (Platform | Account | Module):
-            Look up by `name` or `code`, the first match wins; raises
-            ValueError if neither is given, NotFoundError (a LookupError) if nothing matches
+            e.g. `workspace.get_module("net")`; `ref` is a code or a name, code wins;
+            raises NotFoundError (a LookupError) if nothing matches
+        get_depend_ons (list[Module]):
+            e.g. `workspace.get_depend_ons("app", transitive=True)`; what `ref` depends on
+        get_depend_bys (list[Module]):
+            e.g. `workspace.get_depend_bys("storage")`; what depends on `ref`
         overlay (Overlay):
             e.g. `workspace.overlay(platform="ynt", account="prod", module="network")`;
-            each argument may be either the name or the code
+            each argument is a code or a name, code wins
     """
 
     default_root: ClassVar[Path] = Path(__file__).resolve().parents[2]
@@ -128,7 +132,7 @@ class Workspace:
         self.platforms: list[Platform] = self._resolve_platforms()
         self.accounts: list[Account] = self._resolve_accounts()
         self.modules: list[Module] = self._resolve_modules()
-        self.graph: ModuleGraph = ModuleGraph(self.modules)
+        self._graph: ModuleGraph = ModuleGraph(self.modules)
 
     def _resolve_root(
         self,
@@ -210,52 +214,70 @@ class Workspace:
                     _files.update({_file})
         return list(_files)
 
-    def _ensure_get_params(
+    def _find(
         self,
-        name: str | None = None,
-        code: str | None = None,
-    ) -> None:
-        if not name and not code:
-            raise ValueError("Either 'name' or 'code' must be provided")
+        items: list[C],
+        ref: str,
+        label: str,
+    ) -> C:
+        # Code wins over name, so a name can never shadow another object's code
+        for _item in items:
+            if _item.code == ref:
+                return _item
+        for _item in items:
+            if _item.name == ref:
+                return _item
+        raise NotFoundError(f"{label} not found: '{ref}'")
 
     def get_platform(
         self,
-        name: str | None = None,
-        code: str | None = None,
+        ref: str,
     ) -> Platform:
-        self._ensure_get_params(name=name, code=code)
-        for _platform in self.platforms:
-            if name and _platform.name == name:
-                return _platform
-            if code and _platform.code == code:
-                return _platform
-        raise NotFoundError("Platform not found")
+        return self._find(
+            items=self.platforms,
+            ref=ref,
+            label="Platform",
+        )
 
     def get_account(
         self,
-        name: str | None = None,
-        code: str | None = None,
+        ref: str,
     ) -> Account:
-        self._ensure_get_params(name=name, code=code)
-        for _account in self.accounts:
-            if name and _account.name == name:
-                return _account
-            if code and _account.code == code:
-                return _account
-        raise NotFoundError("Account not found")
+        return self._find(
+            items=self.accounts,
+            ref=ref,
+            label="Account",
+        )
 
     def get_module(
         self,
-        name: str | None = None,
-        code: str | None = None,
+        ref: str,
     ) -> Module:
-        self._ensure_get_params(name=name, code=code)
-        for _module in self.modules:
-            if name and _module.name == name:
-                return _module
-            if code and _module.code == code:
-                return _module
-        raise NotFoundError("Module not found")
+        return self._find(
+            items=self.modules,
+            ref=ref,
+            label="Module",
+        )
+
+    def get_depend_ons(
+        self,
+        ref: str,
+        transitive: bool = False,
+    ) -> list[Module]:
+        return self._graph.depend_on(
+            ref=ref,
+            transitive=transitive,
+        )
+
+    def get_depend_bys(
+        self,
+        ref: str,
+        transitive: bool = False,
+    ) -> list[Module]:
+        return self._graph.depend_by(
+            ref=ref,
+            transitive=transitive,
+        )
 
     def overlay(
         self,
@@ -263,13 +285,13 @@ class Workspace:
         account: str,
         module: str,
     ) -> Overlay:
-        _platform = self.get_platform(name=platform, code=platform)
+        _platform = self.get_platform(platform)
         self.stream.info(f"Found platform {_platform.headline}")
 
-        _account = self.get_account(name=account, code=account)
+        _account = self.get_account(account)
         self.stream.info(f"Found account {_account.headline}")
 
-        _module = self.get_module(name=module, code=module)
+        _module = self.get_module(module)
         self.stream.info(f"Found module {_module.headline}")
 
         _result = Overlay(

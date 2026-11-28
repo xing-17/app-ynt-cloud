@@ -150,11 +150,6 @@ class TestWorkspaceLoading:
 
 
 class TestWorkspaceGet:
-    @pytest.mark.parametrize("method", ["get_platform", "get_account", "get_module"])
-    def test_requires_name_or_code(self, ws, method):
-        with pytest.raises(ValueError):
-            getattr(ws, method)()
-
     @pytest.mark.parametrize(
         "method, name, code",
         [
@@ -163,25 +158,27 @@ class TestWorkspaceGet:
             ("get_module", "network", "net"),
         ],
     )
-    def test_finds_by_name_or_code(self, ws, method, name, code):
+    def test_finds_by_code_or_name(self, ws, method, name, code):
         _get = getattr(ws, method)
-        assert _get(name=name).code == code
-        assert _get(code=code).name == name
+        assert _get(code).name == name
+        assert _get(name).code == code
 
     @pytest.mark.parametrize(
         "method, message",
         [
-            ("get_platform", "Platform not found"),
-            ("get_account", "Account not found"),
-            ("get_module", "Module not found"),
+            ("get_platform", "Platform not found: 'nope'"),
+            ("get_account", "Account not found: 'nope'"),
+            ("get_module", "Module not found: 'nope'"),
         ],
     )
     def test_unknown_raises_lookup_error(self, ws, method, message):
         with pytest.raises(LookupError, match=message):
-            getattr(ws, method)(name="nope")
+            getattr(ws, method)("nope")
 
-    def test_matches_when_either_name_or_code_hits(self, ws):
-        assert ws.get_platform(name="nope", code="pc").name == "plat"
+    def test_code_wins_over_name(self, root):
+        _write(root / "workspace/modules/x/module.yml", _module_yaml("net", "x"))
+        ws = Workspace(root)
+        assert ws.get_module("net").code == "net"
 
 
 class TestWorkspaceOverlay:
@@ -214,12 +211,46 @@ def _module_with_deps(root: Path, code: str, depends_on: list[str]) -> None:
     _write(root / f"workspace/modules/{code}/module.yml", _text)
 
 
-class TestWorkspaceGraph:
-    def test_graph_is_built_from_modules(self, root):
+class TestWorkspaceDependencies:
+    @pytest.fixture
+    def chain(self, root) -> Workspace:
         _module_with_deps(root, "storage", [])
         _module_with_deps(root, "gateway", ["storage"])
+        _module_with_deps(root, "app", ["gateway"])
+        return Workspace(root)
+
+    def test_get_depend_ons(self, chain):
+        assert [_m.code for _m in chain.get_depend_ons("app")] == ["gateway"]
+        assert [_m.code for _m in chain.get_depend_ons("app", transitive=True)] == [
+            "storage",
+            "gateway",
+        ]
+
+    def test_get_depend_bys(self, chain):
+        assert [_m.code for _m in chain.get_depend_bys("storage")] == ["gateway"]
+        assert [_m.code for _m in chain.get_depend_bys("storage", transitive=True)] == [
+            "gateway",
+            "app",
+        ]
+
+    def test_accepts_name_as_ref(self, root):
+        _write(root / "workspace/modules/a/module.yml", _module_yaml("alpha", "a"))
+        _write(
+            root / "workspace/modules/b/module.yml",
+            "module:\n  name: beta\n  code: b\n  depends_on:\n    - a\n",
+        )
         ws = Workspace(root)
-        assert [_m.code for _m in ws.graph.order(["gateway"])] == ["storage", "gateway"]
+        assert [_m.code for _m in ws.get_depend_ons("beta")] == ["a"]
+        assert [_m.code for _m in ws.get_depend_bys("alpha")] == ["b"]
+
+    def test_unknown_ref_raises(self, ws):
+        with pytest.raises(NotFoundError):
+            ws.get_depend_ons("nope")
+        with pytest.raises(NotFoundError):
+            ws.get_depend_bys("nope")
+
+    def test_graph_is_not_public(self, ws):
+        assert not hasattr(ws, "graph")
 
     def test_unknown_dependency_fails_load(self, root):
         _module_with_deps(root, "broken", ["ghost"])
