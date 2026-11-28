@@ -21,6 +21,9 @@ class TestPlatformHeadline:
     def test_headline_is_name(self):
         assert Platform(name="n", code="c").headline == "n"
 
+    def test_headline_falls_back_to_code_without_name(self):
+        assert Platform(code="c", alias="a").headline == "c (a)"
+
     def test_headline_appends_alias_when_set(self):
         assert Platform(name="n", code="c", alias="a").headline == "n (a)"
 

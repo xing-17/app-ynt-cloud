@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import ClassVar
+from typing import ClassVar, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from ._common import IDomainObject
 
@@ -15,7 +15,7 @@ class Module(IDomainObject):
     Attributes:
     ----------
         headline (str):
-            `<name>`, inherited from IDomainObject.
+            `<name>` or `<code>` when name is None, inherited from IDomainObject.
         path (Path):
             Directory holding `module.yml`
         endpoint (Path):
@@ -23,10 +23,10 @@ class Module(IDomainObject):
 
     Args:
     ----------
-        name (str):
-            Module name
         code (str):
             Module code
+        name (str | None):
+            Module display name, default is None
         alias (str):
             Module alias
         description (str):
@@ -36,7 +36,7 @@ class Module(IDomainObject):
         tags (Mapping[str, str]):
             Module tags
         depends_on (list[str]):
-            Names or codes of modules to deploy before this one; resolved and
+            Codes of modules to deploy before this one; resolved and
             ordered by `Workspace.resolve_order`
 
     """
@@ -48,10 +48,20 @@ class Module(IDomainObject):
     # [Inherited] alias: str
     # [Inherited] description: str
     # [Inherited] tags: Mapping[str, str]
+    project: str | None = Field(
+        default=None,
+        description="Project this module belongs to, will use later for pulumi deployment",
+    )
     depends_on: list[str] = Field(
         default_factory=list,
         description="Modules that must be deployed before this one",
     )
+
+    @model_validator(mode="after")
+    def derive_project(self) -> Self:
+        if self.project is None:
+            object.__setattr__(self, "project", self.code)
+        return self
 
     @property
     def path(self) -> Path:

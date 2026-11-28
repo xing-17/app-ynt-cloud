@@ -14,13 +14,13 @@ class DefinitionError(DomainObjectError):
 
 
 class DuplicateError(DomainObjectError):
-    """Two domain objects share the same name or code."""
+    """Two domain objects share the same code."""
 
     pass
 
 
 class NotFoundError(DomainObjectError, KeyError):
-    """Lookup by name or code found nothing."""
+    """Lookup by code found nothing."""
 
     pass
 

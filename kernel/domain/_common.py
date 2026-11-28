@@ -40,7 +40,7 @@ class IDomainObject(BaseModel):
         kind (str):
             Top-level YAML key under which the object is defined.
         headline (str):
-            Human-readable one-line summary, derived from the fields.
+            Human-readable one-line summary, `name` or `code` when name is None.
         source (Path):
             YAML file the object was loaded from; set by `from_yaml`.
         dotenv_path (Path | None):
@@ -52,10 +52,10 @@ class IDomainObject(BaseModel):
 
     Args:
     ----------
-        name (str):
-            Object name
         code (str):
-            Object code
+            Object code, the identifier used for lookup and naming
+        name (str | None):
+            Display name only, default is None
         alias (str):
             Object alias
         description (str):
@@ -83,15 +83,14 @@ class IDomainObject(BaseModel):
     kind: ClassVar[str] = "base"
 
     # Instance attributes
-    name: str = Field(
-        ...,
-        description="The name of the domain object",
-        min_length=1,
-    )
     code: str = Field(
         ...,
         description="The code of the domain object",
         min_length=1,
+    )
+    name: str | None = Field(
+        default=None,
+        description="The display name of the domain object",
     )
     alias: str = Field(
         default="",
@@ -116,7 +115,7 @@ class IDomainObject(BaseModel):
     @computed_field
     @property
     def headline(self) -> str:
-        return f"{self.name}"
+        return self.name or self.code
 
     @classmethod
     def from_yaml(

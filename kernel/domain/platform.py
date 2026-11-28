@@ -17,14 +17,14 @@ class Platform(IDomainObject):
     Attributes:
     ----------
         headline (str):
-            `<name>`, with ` (<alias>)` appended when alias is set.
+            `<name>` (`<code>` when name is None), with ` (<alias>)` appended when alias is set.
 
     Args:
     ----------
-        name (str):
-            Platform name
         code (str):
             Platform code
+        name (str | None):
+            Platform display name, default is None
         account (str | None):
             Platform account, default is None
         region (str | None):
@@ -59,7 +59,7 @@ class Platform(IDomainObject):
     @computed_field
     @property
     def headline(self) -> str:
-        _headline: str = f"{self.name}"
+        _headline: str = self.name or self.code
         if self.alias:
             _headline += f" ({self.alias})"
         return _headline

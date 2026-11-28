@@ -8,6 +8,7 @@ from pydantic import (
 )
 
 from ._common import IDomainObject
+from .provider import Provider
 
 
 class Account(IDomainObject):
@@ -21,10 +22,12 @@ class Account(IDomainObject):
 
     Args:
     ----------
-        name (str):
-            Account name
         code (str):
             Account code
+        name (str | None):
+            Account display name, default is None
+        provider (Provider):
+            Cloud provider, e.g. `alicloud` or `aws`
         account (str):
             Account ID
         region (str):
@@ -47,6 +50,10 @@ class Account(IDomainObject):
     # [Inherited] alias: str
     # [Inherited] description: str
     # [Inherited] tags: Mapping[str, str]
+    provider: Provider = Field(
+        ...,
+        description="[Required] The cloud provider of the account",
+    )
     account: str = Field(
         ...,
         description="[Required] The account ID of the account",

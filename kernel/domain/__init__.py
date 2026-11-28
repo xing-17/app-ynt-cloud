@@ -11,6 +11,7 @@ from ._errors import (
 from .account import Account
 from .module import Module
 from .platform import Platform
+from .provider import Provider
 
 __all__ = [
     "Account",
@@ -22,4 +23,5 @@ __all__ = [
     "Module",
     "NotFoundError",
     "Platform",
+    "Provider",
 ]

@@ -20,23 +20,19 @@ def _write(tmp_path: Path, text: str) -> Path:
 
 class TestIDomainObjectFields:
     def test_required_fields_only_uses_defaults(self):
-        obj = _Sample(name="n", code="c")
+        obj = _Sample(code="c")
+        assert obj.name is None
         assert obj.alias == ""
         assert obj.description == ""
         assert obj.tags == {}
 
-    @pytest.mark.parametrize("missing", ["name", "code"])
-    def test_missing_required_field_raises(self, missing):
-        data = {"name": "n", "code": "c"}
-        data.pop(missing)
+    def test_missing_code_raises(self):
         with pytest.raises(ValidationError):
-            _Sample(**data)
+            _Sample(name="n")
 
-    @pytest.mark.parametrize("field", ["name", "code"])
-    def test_empty_required_field_raises(self, field):
-        data = {"name": "n", "code": "c", field: ""}
+    def test_empty_code_raises(self):
         with pytest.raises(ValidationError):
-            _Sample(**data)
+            _Sample(name="n", code="")
 
     def test_tags_default_is_not_shared_between_instances(self):
         first = _Sample(name="a", code="a")
@@ -62,6 +58,9 @@ class TestIDomainObjectModelConfig:
 class TestIDomainObjectHeadline:
     def test_headline_defaults_to_name(self):
         assert _Sample(name="n", code="c").headline == "n"
+
+    def test_headline_falls_back_to_code_without_name(self):
+        assert _Sample(code="c").headline == "c"
 
     def test_headline_follows_field_assignment(self):
         obj = _Sample(name="n", code="c")
