@@ -18,6 +18,7 @@ from kernel.domain import (
 )
 from kernel.package.store import PackageStore
 from kernel.util.path import IPath
+from kernel.workspace.graph import ModuleGraph
 from kernel.workspace.overlay import Overlay
 
 # Generic concept set interface for managing collections
@@ -62,6 +63,9 @@ class Workspace:
             e.g. `workspace.accounts[0].code`
         modules (list[Module]):
             e.g. `workspace.modules[0].code`
+        graph (ModuleGraph):
+            e.g. `workspace.graph.order(["network"])`; built from `modules` on load,
+            so a duplicate code, unknown dependency or cycle fails the whole load
 
     Args:
     ----------
@@ -76,7 +80,6 @@ class Workspace:
         overlay (Overlay):
             e.g. `workspace.overlay(platform="ynt", account="prod", module="network")`;
             each argument may be either the name or the code
-
     """
 
     default_root: ClassVar[Path] = Path(__file__).resolve().parents[2]
@@ -125,6 +128,7 @@ class Workspace:
         self.platforms: list[Platform] = self._resolve_platforms()
         self.accounts: list[Account] = self._resolve_accounts()
         self.modules: list[Module] = self._resolve_modules()
+        self.graph: ModuleGraph = ModuleGraph(self.modules)
 
     def _resolve_root(
         self,

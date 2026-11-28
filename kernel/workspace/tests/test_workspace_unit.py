@@ -5,7 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from kernel.domain import Account, DefinitionError, Module, Platform
+from kernel.domain import (
+    Account,
+    DefinitionError,
+    DependencyCycleError,
+    Module,
+    NotFoundError,
+    Platform,
+)
 from kernel.workspace import Overlay, Workspace
 
 
@@ -199,3 +206,28 @@ class TestWorkspaceOverlay:
     def test_unknown_object_raises(self, ws, kwargs):
         with pytest.raises(LookupError):
             ws.overlay(**kwargs)
+
+
+def _module_with_deps(root: Path, code: str, depends_on: list[str]) -> None:
+    _deps = "".join(f"\n    - {_d}" for _d in depends_on)
+    _text = f"module:\n  name: {code}\n  code: {code}\n  depends_on:{_deps or ' []'}\n"
+    _write(root / f"workspace/modules/{code}/module.yml", _text)
+
+
+class TestWorkspaceGraph:
+    def test_graph_is_built_from_modules(self, root):
+        _module_with_deps(root, "storage", [])
+        _module_with_deps(root, "gateway", ["storage"])
+        ws = Workspace(root)
+        assert [_m.code for _m in ws.graph.order(["gateway"])] == ["storage", "gateway"]
+
+    def test_unknown_dependency_fails_load(self, root):
+        _module_with_deps(root, "broken", ["ghost"])
+        with pytest.raises(NotFoundError):
+            Workspace(root)
+
+    def test_cycle_fails_load(self, root):
+        _module_with_deps(root, "a", ["b"])
+        _module_with_deps(root, "b", ["a"])
+        with pytest.raises(DependencyCycleError):
+            Workspace(root)
