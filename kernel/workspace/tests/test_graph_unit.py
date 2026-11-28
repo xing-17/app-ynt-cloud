@@ -48,20 +48,17 @@ class TestGet:
     def test_by_code(self, graph):
         assert graph.get("gateway").code == "gateway"
 
-    def test_by_name(self):
-        assert ModuleGraph([_m("net", name="network")]).get("network").code == "net"
-
-    def test_code_wins_over_another_modules_name(self):
-        graph = ModuleGraph([_m("x", name="network"), _m("network", name="other")])
-        assert graph.get("network").code == "network"
+    def test_name_is_not_a_reference(self):
+        with pytest.raises(NotFoundError):
+            ModuleGraph([_m("net", name="network")]).get("network")
 
     def test_unknown_raises(self, graph):
         with pytest.raises(NotFoundError):
             graph.get("nope")
 
-    def test_dependency_can_be_referenced_by_name(self):
-        graph = ModuleGraph([_m("net", name="network"), _m("app", "network")])
-        assert _codes(graph.depend_on("app")) == ["net"]
+    def test_dependency_by_name_raises(self):
+        with pytest.raises(NotFoundError, match="unknown module 'network'"):
+            ModuleGraph([_m("net", name="network"), _m("app", "network")])
 
 
 class TestDependOn:
@@ -102,9 +99,9 @@ class TestOrder:
     def test_without_deps_keeps_requested_but_honours_indirect_order(self, graph):
         assert _codes(graph.order(["app", "storage"], with_depend_ons=False)) == ["storage", "app"]
 
-    def test_accepts_codes_and_names_and_dedupes(self):
+    def test_dedupes_repeated_refs(self):
         graph = ModuleGraph([_m("net", name="network"), _m("app", "net")])
-        assert _codes(graph.order(["network", "net", "app"])) == ["net", "app"]
+        assert _codes(graph.order(["net", "net", "app"])) == ["net", "app"]
 
     def test_unrelated_module_alone(self, graph):
         assert _codes(graph.order(["solo"])) == ["solo"]
@@ -131,9 +128,9 @@ class TestRorder:
         _refs = ["app", "gateway", "storage"]
         assert _codes(graph.rorder(_refs)) == _codes(graph.order(_refs))[::-1]
 
-    def test_accepts_names_and_dedupes(self):
+    def test_dedupes_repeated_refs(self):
         graph = ModuleGraph([_m("net", name="network"), _m("app", "net")])
-        assert _codes(graph.rorder(["network", "net"])) == ["app", "net"]
+        assert _codes(graph.rorder(["net", "net"])) == ["app", "net"]
 
     def test_unrelated_module_alone(self, graph):
         assert _codes(graph.rorder(["solo"])) == ["solo"]

@@ -6,7 +6,6 @@ from typing import ClassVar, Iterator, TypeVar
 from xlogging import (
     ColorConsoleGroup,
     EventStream,
-    FileGroup,
 )
 
 from kernel.domain import (
@@ -41,8 +40,6 @@ class Workspace:
     ----------
         root (Path):
             App root, defaults to the app directory containing `kernel/`
-        log_path (Path):
-            `<root>/.logs`
         workspace_path (Path):
             `<root>/workspace`
         modules_path (Path):
@@ -56,7 +53,7 @@ class Workspace:
         package_store (PackageStore):
             e.g. `workspace.package_store.add({...})`, rooted at `packages_path`
         stream (EventStream):
-            Event stream writing to `log_path` and the console
+            Event stream writing to the console
         platforms (list[Platform]):
             e.g. `workspace.platforms[0].code`
         accounts (list[Account]):
@@ -75,7 +72,7 @@ class Workspace:
     Methods:
     ----------
         get_platform / get_account / get_module (Platform | Account | Module):
-            e.g. `workspace.get_module("net")`; `ref` is a code or a name, code wins;
+            e.g. `workspace.get_module("net")`; `ref` is a code;
             raises NotFoundError (a LookupError) if nothing matches
         get_depend_ons (list[Module]):
             e.g. `workspace.get_depend_ons("app", transitive=True)`; what `ref` depends on
@@ -83,7 +80,7 @@ class Workspace:
             e.g. `workspace.get_depend_bys("storage")`; what depends on `ref`
         overlay (Overlay):
             e.g. `workspace.overlay(platform="ynt", account="prod", module="network")`;
-            each argument is a code or a name, code wins
+            each argument is a code
     """
 
     default_root: ClassVar[Path] = Path(__file__).resolve().parents[2]
@@ -93,20 +90,10 @@ class Workspace:
         root: str | Path | None = None,
     ):
         self.root: Path = self._resolve_root(root)
-        self.log_path: Path = self._resolve_path(
-            path=self.root / ".logs",
-            ensure=True,
-        )
         self.stream: EventStream = EventStream.from_options(
             name="workspace",
             level="INFO",
-            handlers=[
-                FileGroup(
-                    name="workspace",
-                    path=self.log_path,
-                ),
-                ColorConsoleGroup(),
-            ],
+            handlers=[ColorConsoleGroup()],
         )
         self.workspace_path: Path = self._resolve_path(
             path=self.root / "workspace",
@@ -220,12 +207,8 @@ class Workspace:
         ref: str,
         label: str,
     ) -> C:
-        # Code wins over name, so a name can never shadow another object's code
         for _item in items:
             if _item.code == ref:
-                return _item
-        for _item in items:
-            if _item.name == ref:
                 return _item
         raise NotFoundError(f"{label} not found: '{ref}'")
 

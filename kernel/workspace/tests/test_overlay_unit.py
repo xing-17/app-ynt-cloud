@@ -5,14 +5,22 @@ import os
 import pytest
 from omegaconf.errors import ConfigAttributeError, ConfigKeyError, ReadonlyConfigError
 
-from kernel.domain import Account, Module, Platform
+from kernel.domain import Account, Module, Platform, Provider
 from kernel.workspace import Overlay
 
 
 def _overlay(platform: dict | None = None, account: dict | None = None, module: dict | None = None):
+    _account = {
+        "name": "a",
+        "code": "ac",
+        "provider": "alicloud",
+        "account": "1",
+        "region": "cn-shanghai",
+        **(account or {}),
+    }
     return Overlay(
         platform=Platform(name="p", code="pc", **(platform or {})),
-        account=Account(name="a", code="ac", account="1", region="cn-shanghai", **(account or {})),
+        account=Account(**_account),
         module=Module(name="m", code="mc", **(module or {})),
     )
 
@@ -29,6 +37,21 @@ class TestOverlayObjects:
         assert overlay.account_id == "1"
         assert overlay.region == "cn-shanghai"
         assert overlay.stack == "pc-ac-mc-stack"
+
+    def test_exposes_provider_of_the_account(self):
+        assert _overlay().provider is Provider.ALICLOUD
+        assert _overlay(account={"provider": "aws"}).provider is Provider.AWS
+
+
+class TestOverlayQualifiedStack:
+    def test_project_is_the_module_code(self):
+        assert _overlay().project == "mc"
+
+    def test_joins_organization_project_and_stack(self):
+        assert _overlay().qualified_stack("organization") == "organization/mc/pc-ac-mc-stack"
+
+    def test_organization_is_taken_as_given(self):
+        assert _overlay().qualified_stack("my-org").startswith("my-org/")
 
 
 class TestOverlayTags:
@@ -161,7 +184,7 @@ class TestOverlayToMapping:
 
 def _with_dotenv(overlay_kwargs: dict[str, dict[str, str]]):
     _platform = Platform(name="p", code="pc")
-    _account = Account(name="a", code="ac", account="1", region="cn-shanghai")
+    _account = Account(name="a", code="ac", provider="alicloud", account="1", region="cn-shanghai")
     _module = Module(name="m", code="mc")
     _platform._dotenv = overlay_kwargs.get("platform", {})
     _account._dotenv = overlay_kwargs.get("account", {})

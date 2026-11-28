@@ -1,6 +1,9 @@
 from __future__ import annotations
 
-from graphlib import CycleError, TopologicalSorter
+from graphlib import (
+    CycleError,
+    TopologicalSorter,
+)
 from typing import Iterable
 
 from kernel.domain import (
@@ -27,7 +30,7 @@ class ModuleGraph:
     Methods:
     ----------
         get (Module):
-            e.g. `graph.get("network")`; `ref` is a code or a name, code wins;
+            e.g. `graph.get("network")`; `ref` is a code;
             raises NotFoundError
         depend_on (list[Module]):
             e.g. `graph.depend_on("app", transitive=True)`; what `ref` depends on
@@ -77,15 +80,11 @@ class ModuleGraph:
         owner: str | None = None,
     ) -> str:
         """
-        Turn a code or name into a module code; code wins.
+        Check that `ref` is a known module code and return it.
 
         """
         if ref in self._modules:
             return ref
-        for _code, _module in self._modules.items():
-            if _module.name == ref:
-                return _code
-        # If we reach here the module was not found by code or name
         if owner is not None:
             _msg: str = f"Module '{owner}' depends on unknown module '{ref}'"
         else:
@@ -149,7 +148,7 @@ class ModuleGraph:
         ref: str,
     ) -> Module:
         """
-        Look up a module by code or name.
+        Look up a module by code.
 
         """
         _resolved: str = self._resolve(ref)
@@ -166,7 +165,7 @@ class ModuleGraph:
         Args:
         ----------
             ref : str
-                The reference code or name of the module.
+                The reference code of the module.
             transitive : bool, optional
                 Whether to include transitive dependencies, by default False.
 
@@ -196,7 +195,7 @@ class ModuleGraph:
         Args:
         ----------
             ref : str
-                The reference code or name of the module.
+                The reference code of the module.
             transitive : bool, optional
                 Whether to include transitive dependents, by default False.
 

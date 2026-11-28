@@ -26,7 +26,10 @@ def _platform_yaml(name: str, code: str) -> str:
 
 
 def _account_yaml(name: str, code: str) -> str:
-    return f"account:\n  name: {name}\n  code: {code}\n  account: '1234'\n  region: cn-shanghai\n"
+    return (
+        f"account:\n  name: {name}\n  code: {code}\n  provider: alicloud\n"
+        "  account: '1234'\n  region: cn-shanghai\n"
+    )
 
 
 def _module_yaml(name: str, code: str) -> str:
@@ -73,11 +76,9 @@ class TestWorkspacePaths:
         assert ws.accounts_path == _root / "workspace/accounts"
         assert ws.platforms_path == _root / "workspace/platforms"
         assert ws.packages_path == _root / "workspace/packages"
-        assert ws.log_path == _root / ".logs"
 
     def test_creates_packages_and_logs_dirs(self, ws):
         assert ws.packages_path.is_dir()
-        assert ws.log_path.is_dir()
 
     def test_package_store_is_rooted_in_workspace(self, ws):
         assert ws.package_store.path == ws.packages_path
@@ -158,10 +159,11 @@ class TestWorkspaceGet:
             ("get_module", "network", "net"),
         ],
     )
-    def test_finds_by_code_or_name(self, ws, method, name, code):
+    def test_finds_by_code_only(self, ws, method, name, code):
         _get = getattr(ws, method)
         assert _get(code).name == name
-        assert _get(name).code == code
+        with pytest.raises(LookupError):
+            _get(name)
 
     @pytest.mark.parametrize(
         "method, message",
@@ -175,11 +177,6 @@ class TestWorkspaceGet:
         with pytest.raises(LookupError, match=message):
             getattr(ws, method)("nope")
 
-    def test_code_wins_over_name(self, root):
-        _write(root / "workspace/modules/x/module.yml", _module_yaml("net", "x"))
-        ws = Workspace(root)
-        assert ws.get_module("net").code == "net"
-
 
 class TestWorkspaceOverlay:
     def test_returns_overlay(self, ws):
@@ -188,8 +185,8 @@ class TestWorkspaceOverlay:
         assert result.stack == "pc-ac-net-stack"
         assert result.tags == {"p": "pc"}
 
-    def test_accepts_names_and_codes(self, ws):
-        result = ws.overlay(platform="plat", account="acct", module="network")
+    def test_accepts_codes(self, ws):
+        result = ws.overlay(platform="pc", account="ac", module="net")
         assert result.stack == "pc-ac-net-stack"
 
     @pytest.mark.parametrize(
@@ -233,15 +230,16 @@ class TestWorkspaceDependencies:
             "app",
         ]
 
-    def test_accepts_name_as_ref(self, root):
+    def test_name_is_not_a_ref(self, root):
         _write(root / "workspace/modules/a/module.yml", _module_yaml("alpha", "a"))
         _write(
             root / "workspace/modules/b/module.yml",
             "module:\n  name: beta\n  code: b\n  depends_on:\n    - a\n",
         )
         ws = Workspace(root)
-        assert [_m.code for _m in ws.get_depend_ons("beta")] == ["a"]
-        assert [_m.code for _m in ws.get_depend_bys("alpha")] == ["b"]
+        assert [_m.code for _m in ws.get_depend_ons("b")] == ["a"]
+        with pytest.raises(NotFoundError):
+            ws.get_depend_ons("beta")
 
     def test_unknown_ref_raises(self, ws):
         with pytest.raises(NotFoundError):

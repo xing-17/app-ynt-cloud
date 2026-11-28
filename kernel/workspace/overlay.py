@@ -4,7 +4,7 @@ from typing import Any, Mapping
 
 from omegaconf import DictConfig, OmegaConf
 
-from kernel.domain import Account, Module, Platform
+from kernel.domain import Account, Module, Platform, Provider
 from kernel.util.environ import IEnviron
 
 
@@ -23,12 +23,16 @@ class Overlay:
             e.g. `overlay.account.name`
         module (Module):
             e.g. `overlay.module.name`
+        provider (Provider):
+            Cloud provider of `account`
         account_id (str):
             Account id of `account`
         region (str):
             Region of `account`
+        project (str):
+            Pulumi project name, which is `module.code`
         stack (str):
-            `<platform.code>-<account.code>-<module.code>`
+            `<platform.code>-<account.code>-<module.code>-stack`
         resources (DictConfig):
             Merged and read-only; supports both `resources["bucket"]`
             and `resources.bucket`; a missing key raises
@@ -47,6 +51,10 @@ class Overlay:
     ----------
         to_mapping (dict):
             Plain dict of codes, ids, stack, resources and tags
+        qualified_stack (str):
+            e.g. `overlay.qualified_stack("organization")`; the fully qualified
+            `<organization>/<project>/<stack>` that a stack reference needs. The
+            organization belongs to the backend, so it is passed in
         inject (None):
             e.g. `overlay.inject(overwrite=False)`; writes `dotenv` into the whole
             process environment via `IEnviron`, overriding existing variables by default
@@ -65,8 +73,10 @@ class Overlay:
         self.module: Module = module
 
         # Keep track of the deployment context identifiers
+        self.provider: Provider = self.account.provider
         self.account_id: str = self.account.account
         self.region: str = self.account.region
+        self.project: str = self.module.code
         self.stack: str = self._resolve_stack()
         self.resources: DictConfig = self._overlay_resources()
         self.tags: DictConfig = self._overlay_tags()
@@ -127,6 +137,14 @@ class Overlay:
             "resources": OmegaConf.to_container(self.resources),
             "tags": OmegaConf.to_container(self.tags),
         }
+
+    def qualified_stack(
+        self,
+        organization: str | None = None,
+    ) -> str:
+        if not organization:
+            organization = "organization"
+        return f"{organization}/{self.project}/{self.stack}"
 
     @property
     def dotenv(self) -> dict[str, str]:
