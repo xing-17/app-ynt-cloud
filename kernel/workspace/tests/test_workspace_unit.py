@@ -13,7 +13,8 @@ from kernel.domain import (
     NotFoundError,
     Platform,
 )
-from kernel.workspace import Overlay, Workspace
+from kernel.workspace.workspace import Workspace
+from kernel.workspace.overlay import Overlay
 
 
 def _write(path: Path, text: str) -> None:

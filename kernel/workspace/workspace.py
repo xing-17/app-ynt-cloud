@@ -3,11 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import ClassVar, Iterator, TypeVar
 
-from xlogging import (
-    ColorConsoleGroup,
-    EventStream,
-)
-
+import pulumi 
 from kernel.domain import (
     Account,
     IDomainObject,
@@ -52,8 +48,6 @@ class Workspace:
             `<workspace>/packages`
         package_store (PackageStore):
             e.g. `workspace.package_store.add({...})`, rooted at `packages_path`
-        stream (EventStream):
-            Event stream writing to the console
         platforms (list[Platform]):
             e.g. `workspace.platforms[0].code`
         accounts (list[Account]):
@@ -90,11 +84,6 @@ class Workspace:
         root: str | Path | None = None,
     ):
         self.root: Path = self._resolve_root(root)
-        self.stream: EventStream = EventStream.from_options(
-            name="workspace",
-            level="INFO",
-            handlers=[ColorConsoleGroup()],
-        )
         self.workspace_path: Path = self._resolve_path(
             path=self.root / "workspace",
             ensure=True,
@@ -269,13 +258,13 @@ class Workspace:
         module: str,
     ) -> Overlay:
         _platform = self.get_platform(platform)
-        self.stream.info(f"Found platform {_platform.headline}")
+        pulumi.log.info(f"Found platform {_platform.headline}")
 
         _account = self.get_account(account)
-        self.stream.info(f"Found account {_account.headline}")
+        pulumi.log.info(f"Found account {_account.headline}")
 
         _module = self.get_module(module)
-        self.stream.info(f"Found module {_module.headline}")
+        pulumi.log.info(f"Found module {_module.headline}")
 
         _result = Overlay(
             platform=_platform,
