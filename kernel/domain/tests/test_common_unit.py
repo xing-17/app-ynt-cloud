@@ -45,9 +45,14 @@ class TestIDomainObjectFields:
 
 
 class TestIDomainObjectModelConfig:
-    def test_extra_fields_are_allowed(self):
-        obj = _Sample(name="n", code="c", foo="bar")
-        assert obj.foo == "bar"
+    def test_extra_fields_are_rejected(self):
+        with pytest.raises(ValidationError):
+            _Sample(name="n", code="c", foo="bar")
+
+    def test_from_yaml_rejects_unknown_key(self, tmp_path):
+        path = _write(tmp_path, "sample:\n  name: n\n  code: c\n  resouces: {}\n")
+        with pytest.raises(DefinitionError):
+            _Sample.from_yaml(path)
 
     def test_instance_is_mutable(self):
         obj = _Sample(name="n", code="c")
@@ -80,11 +85,10 @@ class TestIDomainObjectToMapping:
         mapping = _Sample(name="n", code="c").to_mapping()
         assert "headline" not in mapping
 
-    def test_to_mapping_keeps_fields_and_extras(self):
-        mapping = _Sample(name="n", code="c", foo="bar").to_mapping()
+    def test_to_mapping_keeps_fields(self):
+        mapping = _Sample(name="n", code="c").to_mapping()
         assert mapping["name"] == "n"
         assert mapping["code"] == "c"
-        assert mapping["foo"] == "bar"
 
 
 class TestIDomainObjectFromYaml:
@@ -155,6 +159,12 @@ class TestIDomainObjectDotenv:
         path = _write(tmp_path, "sample:\n  name: n\n  code: c\n")
         assert _Sample.from_yaml(path).dotenv == {}
 
+    def test_from_yaml_env_path_is_a_directory_raises_definition_error(self, tmp_path):
+        path = _write(tmp_path, "sample:\n  name: n\n  code: c\n")
+        (tmp_path / "sample.env").mkdir()
+        with pytest.raises(DefinitionError, match="Failed to read dotenv file"):
+            _Sample.from_yaml(path)
+
     def test_env_files_are_per_object_in_a_shared_directory(self, tmp_path):
         a = tmp_path / "a.yml"
         b = tmp_path / "b.yml"
@@ -210,10 +220,10 @@ class TestIDomainObjectFromYamlTemplating:
             "sample:\n"
             "  name: n\n"
             "  code: c\n"
-            "  child:\n"
+            "  resources:\n"
             '    ref: "{{ sample.name }}-{{ sample.code }}"\n',
         )
-        assert _Sample.from_yaml(path).child == {"ref": "n-c"}
+        assert _Sample.from_yaml(path).resources == {"ref": "n-c"}
 
     def test_plain_yaml_without_placeholders_is_unchanged(self, tmp_path):
         path = _write(tmp_path, "sample:\n  name: n\n  code: c\n")
@@ -227,10 +237,34 @@ class TestIDomainObjectFromYamlTemplating:
         with pytest.raises(DefinitionError, match="Failed to read YAML"):
             _Sample.from_yaml(path)
 
-    def test_reference_to_undefined_root_raises_domain_object_error(self, tmp_path):
+    def test_reference_to_undefined_root_raises_definition_error(self, tmp_path):
         path = _write(
             tmp_path,
             'sample:\n  name: n\n  code: c\n  alias: "{{ missing.name }}"\n',
         )
-        with pytest.raises(DomainObjectError):
+        with pytest.raises(DefinitionError, match="Template rendering error"):
+            _Sample.from_yaml(path)
+
+    def test_bare_undefined_name_raises_instead_of_rendering_empty(self, tmp_path):
+        path = _write(
+            tmp_path,
+            'sample:\n  name: n\n  code: c\n  alias: "{{ missing }}"\n',
+        )
+        with pytest.raises(DefinitionError, match="'missing' is undefined"):
+            _Sample.from_yaml(path)
+
+    def test_reference_to_undefined_field_of_kind_raises_definition_error(self, tmp_path):
+        path = _write(
+            tmp_path,
+            'sample:\n  name: n\n  code: c\n  alias: "{{ sample.nope }}"\n',
+        )
+        with pytest.raises(DefinitionError, match="Template rendering error"):
+            _Sample.from_yaml(path)
+
+    def test_template_syntax_error_raises_definition_error(self, tmp_path):
+        path = _write(
+            tmp_path,
+            'sample:\n  name: n\n  code: c\n  alias: "{% if %}"\n',
+        )
+        with pytest.raises(DefinitionError, match="Template rendering error"):
             _Sample.from_yaml(path)

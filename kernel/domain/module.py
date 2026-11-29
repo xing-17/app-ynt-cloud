@@ -35,9 +35,12 @@ class Module(IDomainObject):
             Module resources
         tags (Mapping[str, str]):
             Module tags
+        project (str | None):
+            Pulumi project the module belongs to; several modules may share one,
+            and `code` is used when not set
         depends_on (list[str]):
             Codes of modules to deploy before this one; resolved and
-            ordered by `Workspace.resolve_order`
+            ordered by `ModuleGraph`
 
     """
 
@@ -50,7 +53,7 @@ class Module(IDomainObject):
     # [Inherited] tags: Mapping[str, str]
     project: str | None = Field(
         default=None,
-        description="Project this module belongs to, will use later for pulumi deployment",
+        description="Project this module belongs to, derived from code if not set",
     )
     depends_on: list[str] = Field(
         default_factory=list,

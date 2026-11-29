@@ -10,6 +10,7 @@ from typing import (
 
 import yaml
 from jinja2 import (
+    StrictUndefined,
     Template,
     TemplateError,
 )
@@ -69,8 +70,11 @@ class IDomainObject(BaseModel):
     ----------
         from_yaml (Self):
             Build an instance from the `kind` section of a YAML file, which is first
-            rendered as a Jinja template against its own top-level keys;
-            raises DefinitionError if invalid.
+            rendered as a Jinja template against its own top-level keys, e.g.
+            `"{{ module.code }}-x"`; an undefined name is an error, not an empty string.
+            Raises DefinitionError if the file is missing or malformed, the template
+            fails to render, the content is invalid or the dotenv file is unreadable;
+            any other failure raises DomainObjectError.
         to_mapping (dict):
             JSON-compatible dump without `headline`.
 
@@ -78,7 +82,7 @@ class IDomainObject(BaseModel):
 
     # Class attributes
     model_config = ConfigDict(
-        extra="allow",
+        extra="forbid",
     )
     kind: ClassVar[str] = "base"
 
@@ -132,7 +136,8 @@ class IDomainObject(BaseModel):
                 # First pass is the render context;
                 # only dicts can be rendered
                 if isinstance(data, dict):
-                    data = yaml.safe_load(Template(raw).render(**data))
+                    _template = Template(raw, undefined=StrictUndefined)
+                    data = yaml.safe_load(_template.render(**data))
 
         except yaml.YAMLError as e:
             _msg: str = f"Failed to read YAML file: {e}"
@@ -142,7 +147,7 @@ class IDomainObject(BaseModel):
             raise DefinitionError(_msg)
         except TemplateError as e:
             _msg: str = f"Template rendering error: {e}"
-            raise DomainObjectError(_msg)
+            raise DefinitionError(_msg) from e
         except Exception as e:
             _msg: str = f"Unexpected error: {e}"
             raise DomainObjectError(_msg)
@@ -162,6 +167,9 @@ class IDomainObject(BaseModel):
             _domain._dotenv = IDotenv.read(_domain.dotenv_path)
         except ValidationError as e:
             _msg: str = f"Domain object validation error: {e}"
+            raise DefinitionError(_msg) from e
+        except OSError as e:
+            _msg: str = f"Failed to read dotenv file: {e}"
             raise DefinitionError(_msg) from e
 
         return _domain

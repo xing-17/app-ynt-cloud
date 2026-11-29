@@ -26,9 +26,10 @@ class Platform(IDomainObject):
         name (str | None):
             Platform display name, default is None
         account (str | None):
-            Platform account, default is None
+            Account id that takes priority over the account's own in `Overlay`, so
+            one account can host several platforms; default is None
         region (str | None):
-            Platform region, default is None
+            Region that takes priority over the account's own in `Overlay`, default is None
         alias (str):
             Platform alias
         description (str):
@@ -49,11 +50,11 @@ class Platform(IDomainObject):
     # [Inherited] tags: Mapping[str, str]
     account: str | None = Field(
         default=None,
-        description="[Optional] The account of the platform",
+        description="[Optional] Account id overriding the account's own",
     )
     region: str | None = Field(
         default=None,
-        description="[Optional] The region of the platform",
+        description="[Optional] Region overriding the account's own",
     )
 
     @computed_field
