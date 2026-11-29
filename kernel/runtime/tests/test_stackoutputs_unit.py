@@ -18,7 +18,10 @@ class TestOutputsValidation:
     def test_empty_is_valid(self):
         assert len(StackOutputs.of({})) == 0
 
-    @pytest.mark.parametrize("key", ["vpc/id", "vpc/main/id", "vpc/main_az/id", "vpc_main/id"])
+    @pytest.mark.parametrize(
+        "key",
+        ["vpc/id", "vpc/main/id", "vpc/main_az/id", "vpc_main/id", "vpc/ynt-cloud-prod-main/id"],
+    )
     def test_accepts_slash_separated_key(self, key):
         assert dict(StackOutputs.of({key: "x"})) == {key: "x"}
 
@@ -27,7 +30,9 @@ class TestOutputsValidation:
         [
             "",
             "VpcId",
-            "vpc-id",
+            "-vpc",
+            "vpc-",
+            "vpc--id",
             "vpc.id",
             "vpc:id",
             "1vpc",

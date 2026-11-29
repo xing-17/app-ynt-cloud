@@ -19,7 +19,7 @@ class StackOutputs(Mapping[str, Any]):
     """
     Validated outputs of one module, as `{key: Pulumi input}`.
 
-    Keys are lowercase words joined by `_` or `/`, e.g. `vpc/main/id`. Values are plain
+    Keys are lowercase words joined by `_`, `-` or `/`, e.g. `vpc/main/id`. Values are plain
     values or Pulumi `Output`s; `None`, empty strings and whole resources are rejected.
     Secrets must be passed as `Output.secret(...)`.
 
@@ -38,7 +38,7 @@ class StackOutputs(Mapping[str, Any]):
 
     """
 
-    key_pattern: ClassVar[Pattern[str]] = re.compile(r"^[a-z][a-z0-9]*(?:[_/][a-z0-9]+)*$")
+    key_pattern: ClassVar[Pattern[str]] = re.compile(r"^[a-z][a-z0-9]*(?:[_/-][a-z0-9]+)*$")
 
     def __init__(
         self,

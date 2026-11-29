@@ -166,15 +166,17 @@ class TestOverlayGetResources:
         assert type(_resources["bucket"]["datalake"]) is dict
         assert _resources == self._RESOURCES
 
-    def test_keys_select_a_subset(self):
+    def test_keys_walk_nested_path(self):
         overlay = _overlay(account={"resources": self._RESOURCES})
-        _resources = overlay.get_resources(keys=["vpc"])
-        assert type(_resources["vpc"]["main"]) is dict
-        assert _resources == {"vpc": self._RESOURCES["vpc"]}
+        _vpc = overlay.get_resources(keys=["vpc"])
+        assert type(_vpc["main"]) is dict
+        assert _vpc == self._RESOURCES["vpc"]
+        assert overlay.get_resources(keys=["vpc", "main"]) == {"cidr": "10.0.0.0/16"}
+        assert overlay.get_resources(keys=["vpc", "main", "cidr"]) == "10.0.0.0/16"
 
-    def test_empty_keys_returns_empty(self):
+    def test_empty_keys_returns_all(self):
         overlay = _overlay(account={"resources": self._RESOURCES})
-        assert overlay.get_resources(keys=[]) == {}
+        assert overlay.get_resources(keys=[]) == self._RESOURCES
 
     def test_missing_key_raises(self):
         overlay = _overlay(account={"resources": self._RESOURCES})

@@ -180,11 +180,20 @@ class Overlay:
     def get_resources(
         self,
         keys: list[str] | None = None,
-    ) -> dict[str, Any]:
-        _node: DictConfig = self.resources
-        if keys is not None:
-            _node = OmegaConf.create({k: self.resources[k] for k in keys})  # missing key raises
-        return OmegaConf.to_container(_node, resolve=True)
+    ) -> Any:
+        # `keys` is a path, e.g. ["vpc", "main"] -> resources["vpc"]["main"]; a missing key raises.
+        _node: Any = self.resources
+        for _key in keys or []:
+            _node = _node[_key]
+        if isinstance(_node, DictConfig):
+            return OmegaConf.to_container(_node, resolve=True)
+        return _node
 
     def get_tags(self) -> dict:
         return OmegaConf.to_container(self.tags)
+
+    def tags_of(
+        self,
+        updates: dict[str, str],
+    ) -> dict[str, str]:
+        return {**self.get_tags(), **updates}
