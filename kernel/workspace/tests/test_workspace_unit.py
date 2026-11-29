@@ -14,7 +14,6 @@ from kernel.domain import (
     Platform,
 )
 from kernel.workspace.workspace import Workspace
-from kernel.workspace.overlay import Overlay
 
 
 def _write(path: Path, text: str) -> None:
@@ -179,28 +178,15 @@ class TestWorkspaceGet:
             getattr(ws, method)("nope")
 
 
-class TestWorkspaceOverlay:
-    def test_returns_overlay(self, ws):
-        result = ws.overlay(platform="pc", account="ac", module="net")
-        assert isinstance(result, Overlay)
-        assert result.stack == "pc-ac-net-stack"
-        assert result.tags == {"p": "pc"}
+class TestWorkspaceGetModuleAt:
+    def test_finds_by_module_directory(self, ws):
+        _module = ws.get_module("net")
+        assert ws.get_module_at(_module.path).code == "net"
+        assert ws.get_module_at(str(_module.path)).code == "net"
 
-    def test_accepts_codes(self, ws):
-        result = ws.overlay(platform="pc", account="ac", module="net")
-        assert result.stack == "pc-ac-net-stack"
-
-    @pytest.mark.parametrize(
-        "kwargs",
-        [
-            {"platform": "x", "account": "ac", "module": "net"},
-            {"platform": "pc", "account": "x", "module": "net"},
-            {"platform": "pc", "account": "ac", "module": "x"},
-        ],
-    )
-    def test_unknown_object_raises(self, ws, kwargs):
-        with pytest.raises(LookupError):
-            ws.overlay(**kwargs)
+    def test_directory_without_module_raises(self, ws):
+        with pytest.raises(LookupError, match="Module not found at"):
+            ws.get_module_at(ws.modules_path)
 
 
 def _module_with_deps(root: Path, code: str, depends_on: list[str]) -> None:

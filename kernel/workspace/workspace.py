@@ -3,7 +3,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import ClassVar, Iterator, TypeVar
 
-import pulumi 
 from kernel.domain import (
     Account,
     IDomainObject,
@@ -14,7 +13,6 @@ from kernel.domain import (
 from kernel.package.store import PackageStore
 from kernel.util.path import IPath
 from kernel.workspace.graph import ModuleGraph
-from kernel.workspace.overlay import Overlay
 
 # Generic concept set interface for managing collections
 C = TypeVar(
@@ -29,7 +27,7 @@ class Workspace:
 
     Layout under `root`; `modules` is scanned recursively for `module.yml`,
     `platforms` and `accounts` for top-level `*.yml`; hidden files are skipped.
-    `.logs` and `workspace/packages` are created when missing, while the
+    `workspace/packages` is created when missing, while the
     `modules`, `accounts` and `platforms` directories must already exist.
 
     Attributes:
@@ -68,13 +66,13 @@ class Workspace:
         get_platform / get_account / get_module (Platform | Account | Module):
             e.g. `workspace.get_module("net")`; `ref` is a code;
             raises NotFoundError (a LookupError) if nothing matches
+        get_module_at (Module):
+            e.g. `workspace.get_module_at(Path.cwd())`; the module whose directory
+            (the one holding its `module.yml`) is `path`; raises NotFoundError
         get_depend_ons (list[Module]):
             e.g. `workspace.get_depend_ons("app", transitive=True)`; what `ref` depends on
         get_depend_bys (list[Module]):
             e.g. `workspace.get_depend_bys("storage")`; what depends on `ref`
-        overlay (Overlay):
-            e.g. `workspace.overlay(platform="ynt", account="prod", module="network")`;
-            each argument is a code
     """
 
     default_root: ClassVar[Path] = Path(__file__).resolve().parents[2]
@@ -188,6 +186,7 @@ class Workspace:
             for _file in _itr:
                 if _file.is_file() and not _file.name.startswith("."):
                     _files.update({_file})
+        _files = sorted(_files)
         return list(_files)
 
     def _find(
@@ -231,6 +230,16 @@ class Workspace:
             label="Module",
         )
 
+    def get_module_at(
+        self,
+        path: str | Path,
+    ) -> Module:
+        _path: Path = IPath.resolve(path)
+        for _module in self.modules:
+            if _module.path == _path:
+                return _module
+        raise NotFoundError(f"Module not found at: '{_path}'")
+
     def get_depend_ons(
         self,
         ref: str,
@@ -250,25 +259,3 @@ class Workspace:
             ref=ref,
             transitive=transitive,
         )
-
-    def overlay(
-        self,
-        platform: str,
-        account: str,
-        module: str,
-    ) -> Overlay:
-        _platform = self.get_platform(platform)
-        pulumi.log.info(f"Found platform {_platform.headline}")
-
-        _account = self.get_account(account)
-        pulumi.log.info(f"Found account {_account.headline}")
-
-        _module = self.get_module(module)
-        pulumi.log.info(f"Found module {_module.headline}")
-
-        _result = Overlay(
-            platform=_platform,
-            account=_account,
-            module=_module,
-        )
-        return _result
