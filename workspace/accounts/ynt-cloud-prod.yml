@@ -2,6 +2,7 @@ account:
   name: "ynt-cloud-prod"
   code: "prod"
   alias: "襄阳"
+  provider: "alicloud"
   account: "1132272424860690"
   region: "cn-shanghai"
   description: "平台生产账号"  
