@@ -38,9 +38,10 @@ class PackageStore:
 
     Methods:
     ----------
-        add (BasePackageItem):
+        add (BasePackageItem, overwrite: bool = False):
             fetches an item into the store; an identical one already there is
             returned as is, a different one under the same key raises `ValueError`
+            `overwrite` allows replacing an existing item with a new one
         get (BasePackageItem):
             the description an item was added with; raises `KeyError` when missing
             and `ValueError` when the metafile is unreadable or belongs elsewhere
