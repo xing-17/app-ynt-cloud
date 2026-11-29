@@ -11,7 +11,7 @@ class StackCoord(NamedTuple):
 
     `platform` and `account` give the environment, `module` the thing deployed in it.
     The three together identify exactly one stack, `<platform>-<account>-<module>-stack`,
-    and `Workspace.overlay` turns them into the module's configuration. `organization`
+    and `StackProgram` turns them into the module's `Overlay`. `organization`
     and `stack_name` are not coordinates; they are read from the Pulumi runtime, and
     `StackProgram` rejects a `stack_name` that differs from the derived one.
 
@@ -35,9 +35,10 @@ class StackCoord(NamedTuple):
     Methods:
     ----------
         from_pulumi (StackCoord):
-            e.g. `StackCoord.from_pulumi()`; inside a Pulumi program, `platform` and
+            e.g. `StackCoord.from_pulumi("network")`; inside a Pulumi program, `platform` and
             `account` come from stack config (`pulumi config set platform ynt`),
-            the rest from the Pulumi runtime; raises if a config key is missing
+            the rest from the Pulumi runtime; `module` is passed in, since a Pulumi
+            project name is not a module code; raises if a config key is missing
 
     """
 
@@ -48,12 +49,15 @@ class StackCoord(NamedTuple):
     stack_name: str
 
     @classmethod
-    def from_pulumi(cls) -> StackCoord:
+    def from_pulumi(
+        cls,
+        module: str,
+    ) -> StackCoord:
         _config = pulumi.Config()
         return cls(
             platform=_config.require("platform"),
             account=_config.require("account"),
-            module=pulumi.get_project(),
+            module=module,
             organization=pulumi.get_organization(),
             stack_name=pulumi.get_stack(),
         )

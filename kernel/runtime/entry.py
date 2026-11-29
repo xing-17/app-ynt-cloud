@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Callable
 
+from kernel.domain import Module
 from kernel.workspace.workspace import Workspace
 
 from .stackcoord import StackCoord
@@ -42,9 +44,13 @@ def run() -> None:
     """
     Entry for a module's `__main__.py`, so that `pulumi up` runs from its directory.
 
+    The module is the one whose directory is the working directory, which Pulumi sets
+    to the project directory, so nothing about it is kept in stack config.
     Credentials are taken from the shell environment as usual.
     """
+    _workspace: Workspace = Workspace()
+    _module: Module = _workspace.get_module_at(Path.cwd())
     program(
-        coord=StackCoord.from_pulumi(),
-        workspace=Workspace(),
+        coord=StackCoord.from_pulumi(_module.code),
+        workspace=_workspace,
     )

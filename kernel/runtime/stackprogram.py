@@ -5,11 +5,11 @@ from typing import Any, Callable
 
 import pulumi
 
-from kernel.workspace.overlay import Overlay
 from kernel.workspace.workspace import Workspace
 
 from ._errors import StackNameError
 from .moduleload import ModuleLoad
+from .overlay import Overlay
 from .stackcoord import StackCoord
 from .stackoutputs import StackOutputs
 from .upstream import Upstream
@@ -23,9 +23,9 @@ class StackProgram:
     access and cached, so they can be read without building anything; `run` does the
     work: check the stack and region, load `module.py`, call `build`, then validate and
     export what it returns. Upstream stacks are named by `Overlay.qualified_stack`, so
-    every module's Pulumi project name must equal its code, and its stack must be named
-    as `Overlay.stack` derives it, otherwise `run` raises. A region that does not match
-    only warns.
+    a module's Pulumi project name must equal its `Module.project`, which is not checked,
+    and its stack must be named as `Overlay.stack` derives it, otherwise `run` raises.
+    A region that does not match only warns.
 
     Args:
     ----------
@@ -63,10 +63,17 @@ class StackProgram:
 
     @cached_property
     def overlay(self) -> Overlay:
-        return self._workspace.overlay(
-            platform=self._coord.platform,
-            account=self._coord.account,
-            module=self._coord.module,
+        return self._overlay_of(self._coord.module)
+
+    def _overlay_of(
+        self,
+        module: str,
+    ) -> Overlay:
+        return Overlay(
+            platform=self._workspace.get_platform(self._coord.platform),
+            account=self._workspace.get_account(self._coord.account),
+            module=self._workspace.get_module(module),
+            packages=self._workspace.package_store,
         )
 
     @cached_property
@@ -74,11 +81,7 @@ class StackProgram:
         _stacks: dict[str, str] = {}
         _module_code: str = self.overlay.module.code
         for _dep in self._workspace.get_depend_ons(_module_code):
-            _dep_overlay: Overlay = self._workspace.overlay(
-                platform=self._coord.platform,
-                account=self._coord.account,
-                module=_dep.code,
-            )
+            _dep_overlay: Overlay = self._overlay_of(_dep.code)
             _stacks[_dep.code] = _dep_overlay.qualified_stack(self._coord.organization)
         return Upstream.from_stacks(_stacks)
 

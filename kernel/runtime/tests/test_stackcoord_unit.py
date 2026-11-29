@@ -9,7 +9,12 @@ from kernel.runtime import StackCoord
 class TestStackCoordFields:
     def test_stack_name_is_required(self):
         with pytest.raises(TypeError):
-            StackCoord(platform="ynt", account="prod", module="network", organization="org")  # type: ignore[call-arg]
+            StackCoord(
+                platform="ynt",
+                account="prod",
+                module="network",
+                organization="org",
+            )  # type: ignore[call-arg]
 
     def test_holds_given_fields(self):
         _coord = StackCoord("ynt", "prod", "network", "org", "ynt-prod-network-stack")
@@ -42,7 +47,6 @@ class TestFromPulumi:
     def runtime(self, monkeypatch):
         def _install(config: dict[str, str]):
             monkeypatch.setattr(pulumi, "Config", lambda *a, **k: _FakeConfig(config))
-            monkeypatch.setattr(pulumi, "get_project", lambda: "network")
             monkeypatch.setattr(pulumi, "get_organization", lambda: "org")
             monkeypatch.setattr(pulumi, "get_stack", lambda: "ynt-prod-network-stack")
 
@@ -50,7 +54,7 @@ class TestFromPulumi:
 
     def test_reads_config_and_runtime(self, runtime):
         runtime({"platform": "ynt", "account": "prod"})
-        assert StackCoord.from_pulumi() == StackCoord(
+        assert StackCoord.from_pulumi("network") == StackCoord(
             platform="ynt",
             account="prod",
             module="network",
@@ -64,4 +68,4 @@ class TestFromPulumi:
         del _config[missing]
         runtime(_config)
         with pytest.raises(pulumi.ConfigMissingError):
-            StackCoord.from_pulumi()
+            StackCoord.from_pulumi("network")

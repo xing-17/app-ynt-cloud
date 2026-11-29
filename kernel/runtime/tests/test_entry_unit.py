@@ -6,7 +6,14 @@ import pulumi
 import pytest
 
 from kernel.domain import NotFoundError
-from kernel.runtime import ModuleLoadError, OutputError, StackCoord, StackNameError, program
+from kernel.runtime import (
+    ModuleLoadError,
+    OutputError,
+    StackCoord,
+    StackNameError,
+    StackProgram,
+    program,
+)
 from kernel.workspace import Workspace
 
 
@@ -92,6 +99,10 @@ class TestProgram:
     def test_unknown_module_raises(self, ws):
         with pytest.raises(NotFoundError):
             _run(ws, "missing")
+
+    def test_overlay_shares_the_workspace_package_store(self, ws):
+        _program = StackProgram(_coord("net"), ws)
+        assert _program.overlay.packages is ws.package_store
 
     def test_unknown_platform_raises(self, ws):
         with pytest.raises(NotFoundError):
