@@ -76,6 +76,11 @@ class Workspace:
     """
 
     default_root: ClassVar[Path] = Path(__file__).resolve().parents[2]
+    
+    # Codes used by commands when --plt / --acc are not given; 
+    # None means no default
+    default_platform: ClassVar[str | None] = "ynt"
+    default_account: ClassVar[str | None] = "prod"
 
     def __init__(
         self,
