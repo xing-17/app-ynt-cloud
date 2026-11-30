@@ -1,4 +1,5 @@
 account:
+  # ----- Account configuration -----
   name: "ynt-cloud-prod"
   code: "prod"
   alias: "襄阳"
@@ -9,32 +10,40 @@ account:
   tags:
     account_code: "prod"
 
+  # ----- Resource configuration -----
   resources:
     # ----- Storage resources -----
     bucket:
-
-      # --- 数据湖存储桶 ---
       datalake:
         name: "{{ account.name }}-datalake"
         region: "{{ account.region }}"
         tags:
           resource_level: "account"
           resource_name: "datalake"
-      
-      infralake:
-        name: "{{ account.name }}-infralake"
-        region: "{{ account.region }}"
-        tags:
-          resource_level: "account"
-          resource_name: "infralake"
     
     # ----- Network resources -----
     vpc:
-
-      # --- VPC 虚拟私有云配置 --- 
       main:
         name: "{{ account.name }}-main"
         cidr: "10.0.0.0/16"
         tags:
           resource_level: "account"
           resource_name: "main"
+    vswitch:
+      main:
+        vpc: "{{ account.name }}-main"
+        name: "{{ account.name }}-main-switch"
+        cidr: "10.0.1.0/24"
+        zone_id: "cn-shanghai-l"
+        tags:
+          resource_level: "account"
+          resource_name: "main"
+          vpc_name: "{{ account.resources.vpc.main.name }}"
+    security_group:
+      main:
+        name: "{{ account.name }}-main-group"
+        vpc: "{{ account.name }}-main"
+        tags:
+          resource_level: "account"
+          resource_name: "main"
+          vpc_name: "{{ account.resources.vpc.main.name }}"
