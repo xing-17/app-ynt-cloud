@@ -14,12 +14,12 @@ account:
   resources:
     # ----- Storage resources -----
     bucket:
-      datalake:
-        name: "{{ account.name }}-datalake"
+      data:
+        name: "{{ account.name }}-data"
         region: "{{ account.region }}"
         tags:
           resource_level: "account"
-          resource_name: "datalake"
+          resource_name: "data"
     
     # ----- Network resources -----
     vpc:

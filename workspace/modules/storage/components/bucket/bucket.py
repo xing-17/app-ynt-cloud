@@ -28,24 +28,25 @@ class Bucket(ModuleComponent):
         )
 
         # Datalake bucket (from context resources)
-        self.datalake_logic_name: str = "datalake"
-        self.datalake_setting: dict[str, Any] = context.get_resources(
-            keys=["bucket", self.datalake_logic_name],
+        self.data_logic_name: str = "data"
+        self.data_setting: dict[str, Any] = context.get_resources(
+            keys=["bucket", self.data_logic_name],
         )
-        self.datalake_name: str = self.datalake_setting["name"]
-        self.datalake_tags: dict[str, str] = self.datalake_setting.get("tags", {})
-        self.datalake = oss.Bucket(
-            self.datalake_name,
-            bucket=self.datalake_name,
+        self.data_name: str = self.data_setting["name"]
+        self.data_tags: dict[str, str] = self.data_setting.get("tags", {})
+        self.data = oss.Bucket(
+            self.data_name,
+            bucket=self.data_name,
             tags=context.get_tags(
-                extra=self.datalake_tags,
+                extra=self.data_tags,
             ),
+            opts=self.child_opts,
         )
-        self.datalake_id: pulumi.Output[str] = self.datalake.id
-        self.export(f"bucket/{self.datalake_logic_name}/id", self.datalake_id)
-        self.export(f"bucket/{self.datalake_logic_name}/name", self.datalake_name)
-        pulumi.log.info(f"Bucket '{self.datalake_logic_name}' OK")
-        pulumi.log.debug(f"Bucket '{self.datalake_logic_name}' name = {self.datalake_name}")
+        self.data_id: pulumi.Output[str] = self.data.id
+        self.export(f"bucket/{self.data_logic_name}/id", self.data_id)
+        self.export(f"bucket/{self.data_logic_name}/name", self.data_name)
+        pulumi.log.info(f"Bucket '{self.data_logic_name}' OK")
+        pulumi.log.debug(f"Bucket '{self.data_logic_name}' name = {self.data_name}")
 
         self.seal()
         pulumi.log.info(f"Component '{self._name}' OK.")

@@ -42,6 +42,7 @@ class Vpc(ModuleComponent):
             tags=context.get_tags(
                 extra=self.main_vpc_tags,
             ),
+            opts=self.child_opts,
         )
         self.main_vpc_id: pulumi.Output[str] = self.main_vpc.id
         self.export(f"vpc/{self.main_vpc_logic_name}/id", self.main_vpc_id)
@@ -69,6 +70,7 @@ class Vpc(ModuleComponent):
             tags=context.get_tags(
                 extra=self.main_vswitch_tags,
             ),
+            opts=self.child_opts,
         )
         self.main_vswitch_id: pulumi.Output[str] = self.main_vswitch.id
         self.export(f"vswitch/{self.main_vswitch_logic_name}/id", self.main_vswitch_id)
@@ -96,6 +98,7 @@ class Vpc(ModuleComponent):
             tags=context.get_tags(
                 extra=self.main_sg_tags,
             ),
+            opts=self.child_opts,
         )
         self.main_sg_id: pulumi.Output[str] = self.main_sg.id
         self.export(f"security_group/{self.main_sg_logic_name}/id", self.main_sg_id)
