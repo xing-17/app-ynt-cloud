@@ -219,9 +219,11 @@ def add_group(
     help: str,
     on_list: Handler,
     on_show: Handler,
-) -> None:
+) -> Any:
     """
     Register `<name> [list]` and `<name> show <code>`; a bare `<name>` lists.
+
+    Returns the group's action subparsers, for adding more actions.
 
     """
     _group: argparse.ArgumentParser = subparsers.add_parser(
@@ -238,3 +240,4 @@ def add_group(
     _show: argparse.ArgumentParser = _actions.add_parser("show", help="show one in detail")
     _show.add_argument("code", help="code of the object")
     _show.set_defaults(handler=on_show)
+    return _actions

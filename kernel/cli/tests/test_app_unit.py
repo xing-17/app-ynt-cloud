@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -96,6 +97,53 @@ class TestCommands:
     def test_invalid_root_fails(self, tmp_path, capsys):
         assert main(["--root", str(tmp_path / "missing"), "plt"], prog="ynt") == 1
         assert "error:" in capsys.readouterr().err
+
+
+class TestModNew:
+    def test_creates_a_module_the_workspace_can_load(self, root, capsys):
+        _argv = [
+            "--root",
+            root,
+            "mod",
+            "new",
+            "store",
+            "--depends-on",
+            "net",
+            "--description",
+            "S: x",
+        ]
+        assert main(_argv, prog="ynt") == 0
+        _dir = Path(root) / "workspace" / "modules" / "store"
+        assert sorted(_p.name for _p in _dir.iterdir()) == [
+            "Pulumi.yaml",
+            "__main__.py",
+            "components",
+            "module.env",
+            "module.py",
+            "module.yml",
+            "pyproject.toml",
+        ]
+        _module = Workspace(root).get_module("store")
+        assert _module.description == "S: x"
+        assert [_m.code for _m in Workspace(root).get_depend_ons("store")] == ["net"]
+        assert "created module 'store'" in capsys.readouterr().out
+
+    def test_duplicate_code_fails_and_writes_nothing(self, root, capsys):
+        assert main(["--root", root, "mod", "new", "net"], prog="ynt") == 1
+        assert "Module already exists: 'net'" in capsys.readouterr().err
+        assert not (Path(root) / "workspace" / "modules" / "net" / "module.py").exists()
+
+    def test_unknown_dependency_fails_and_writes_nothing(self, root, capsys):
+        assert (
+            main(["--root", root, "mod", "new", "store", "--depends-on", "nope"], prog="ynt") == 1
+        )
+        assert "Module not found: 'nope'" in capsys.readouterr().err
+        assert not (Path(root) / "workspace" / "modules" / "store").exists()
+
+    @pytest.mark.parametrize("code", ["Store", "1st", "a b", "../x"])
+    def test_invalid_code_fails(self, root, capsys, code):
+        assert main(["--root", root, "mod", "new", code], prog="ynt") == 1
+        assert "Invalid module code" in capsys.readouterr().err
 
 
 class _Calls(list):
