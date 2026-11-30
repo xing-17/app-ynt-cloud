@@ -39,9 +39,27 @@ class AlicloudBootstrap(Bootstrap):
         super().__init__(context)
         self._bucket_factory: BucketFactory = bucket_factory or self._oss_bucket
 
+    @property
+    def _endpoint(self) -> str:
+        return f"oss-{self.context.region}.aliyuncs.com"
+
+    @property
+    def backend_url(self) -> str:
+        _ctx: BootstrapContext = self.context
+        return f"s3://{_ctx.state_bucket}?endpoint={self._endpoint}&region={_ctx.region}"
+
+    @property
+    def backend_env(self) -> dict[str, str]:
+        # Pulumi reaches OSS through its S3 backend, which reads the AWS variables
+        return {
+            "PULUMI_BACKEND_URL": self.backend_url,
+            "AWS_ACCESS_KEY_ID": self._credential("ALICLOUD_ACCESS_KEY"),
+            "AWS_SECRET_ACCESS_KEY": self._credential("ALICLOUD_SECRET_KEY"),
+        }
+
     def ensure_state_backend(self) -> BootstrapResult:
         _ctx: BootstrapContext = self.context
-        _endpoint: str = f"oss-{_ctx.region}.aliyuncs.com"
+        _endpoint: str = self._endpoint
         _access_key: str = self._credential("ALICLOUD_ACCESS_KEY")
         _secret_key: str = self._credential("ALICLOUD_SECRET_KEY")
         _bucket = self._bucket_factory(
@@ -57,10 +75,9 @@ class AlicloudBootstrap(Bootstrap):
             _msg: str = f"OSS bucket '{_ctx.state_bucket}' failed: {e}"
             raise BootstrapError(_msg) from e
 
-        _url: str = f"s3://{_ctx.state_bucket}?endpoint={_endpoint}&region={_ctx.region}"
         return BootstrapResult(
             state_bucket=_ctx.state_bucket,
-            backend_url=_url,
+            backend_url=self.backend_url,
             created=_created,
         )
 

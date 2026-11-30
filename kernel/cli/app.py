@@ -1,7 +1,14 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from typing import Sequence
+
+from kernel.bootstrap import BootstrapError
+from kernel.domain import DomainObjectError, NotFoundError
+from kernel.workspace import Workspace
+
+from . import acc, bootstrap, mod, plt, preview
 
 
 def build_parser(
@@ -21,7 +28,17 @@ def build_parser(
         prog=prog,
         description="Command line of the cloud platform.",
     )
-    _parser.add_subparsers(title="commands", metavar="<command>")
+    _parser.add_argument(
+        "--root",
+        default=None,
+        help="app root holding `workspace/`; the app directory when not set",
+    )
+    _commands = _parser.add_subparsers(title="commands", metavar="<command>")
+    plt.register(_commands)
+    acc.register(_commands)
+    mod.register(_commands)
+    bootstrap.register(_commands)
+    preview.register(_commands)
     return _parser
 
 
@@ -41,6 +58,17 @@ def main(
 
     """
     _parser: argparse.ArgumentParser = build_parser(prog)
-    _parser.parse_args(argv)
-    _parser.print_help()
-    return 0
+    _args: argparse.Namespace = _parser.parse_args(argv)
+    _handler = getattr(_args, "handler", None)
+    if _handler is None:
+        _parser.print_help()
+        return 0
+
+    try:
+        _workspace: Workspace = Workspace(_args.root)
+        return _handler(_workspace, _args)
+    except NotFoundError as e:
+        print(f"error: {e.args[0]}", file=sys.stderr)
+    except (BootstrapError, DomainObjectError, OSError) as e:
+        print(f"error: {e}", file=sys.stderr)
+    return 1

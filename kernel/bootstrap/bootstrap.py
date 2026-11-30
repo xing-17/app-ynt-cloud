@@ -26,6 +26,14 @@ class Bootstrap(ABC):
         ensure_state_backend (BootstrapResult):
             Create the private, versioned bucket holding Pulumi state if it is missing
 
+    Attributes:
+    ----------
+        backend_url (str):
+            Pulumi backend URL of the state bucket; makes no request
+        backend_env (dict[str, str]):
+            Environment for one Pulumi process to reach the backend, i.e. `PULUMI_BACKEND_URL`
+            and the credentials; raises BootstrapError if a credential is missing
+
     """
 
     def __init__(
@@ -47,6 +55,14 @@ class Bootstrap(ABC):
             return AlicloudBootstrap(context)
         _msg: str = f"Bootstrap is not supported for provider '{context.provider}'"
         raise BootstrapError(_msg)
+
+    @property
+    @abstractmethod
+    def backend_url(self) -> str: ...
+
+    @property
+    @abstractmethod
+    def backend_env(self) -> dict[str, str]: ...
 
     @abstractmethod
     def ensure_state_backend(self) -> BootstrapResult: ...

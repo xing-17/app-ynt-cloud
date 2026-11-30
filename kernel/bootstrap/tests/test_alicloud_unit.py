@@ -165,3 +165,24 @@ class TestDefaultBucketFactory:
         assert isinstance(_bucket, oss2.Bucket)
         assert _bucket.bucket_name == "name"
         assert _bucket.endpoint == "https://oss-cn-shanghai.aliyuncs.com"
+
+
+class TestBackendEnv:
+    def test_url_and_credentials(self):
+        _b = AlicloudBootstrap(make_context(dotenv=_ENV))
+        assert _b.backend_env == {
+            "PULUMI_BACKEND_URL": (
+                "s3://ynt-prod-pulumi-state?endpoint=oss-cn-shanghai.aliyuncs.com&region=cn-shanghai"
+            ),
+            "AWS_ACCESS_KEY_ID": "ak",
+            "AWS_SECRET_ACCESS_KEY": "sk",
+        }
+
+    def test_url_needs_no_credentials(self):
+        assert AlicloudBootstrap(make_context()).backend_url.startswith(
+            "s3://ynt-prod-pulumi-state"
+        )
+
+    def test_missing_credential_raises(self):
+        with pytest.raises(BootstrapError, match="ALICLOUD_ACCESS_KEY"):
+            AlicloudBootstrap(make_context()).backend_env

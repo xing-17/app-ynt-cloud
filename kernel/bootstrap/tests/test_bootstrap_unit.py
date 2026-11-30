@@ -17,6 +17,9 @@ class TestBootstrap:
 
     def test_subclass_keeps_context(self):
         class _Noop(Bootstrap):
+            backend_url = ""
+            backend_env = {}
+
             def ensure_state_backend(self) -> BootstrapResult:
                 raise NotImplementedError
 
