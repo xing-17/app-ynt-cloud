@@ -1,0 +1,6 @@
+name: network
+description: Network module for managing network resources
+runtime:
+  name: python
+  options:
+    toolchain: uv

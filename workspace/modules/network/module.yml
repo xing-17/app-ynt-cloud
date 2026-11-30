@@ -4,4 +4,3 @@ module:
   description: Network module for managing network resources
   tags:
     module_code: network
-  
