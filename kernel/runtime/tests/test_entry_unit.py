@@ -9,6 +9,8 @@ from kernel.domain import NotFoundError
 from kernel.runtime import (
     ModuleLoadError,
     OutputError,
+    ProjectNameError,
+    RegionError,
     StackCoord,
     StackNameError,
     StackProgram,
@@ -66,6 +68,7 @@ def _coord(module: str, **kwargs) -> StackCoord:
         "account": "ac",
         "organization": "organization",
         "stack_name": f"pc-ac-{module}-stack",
+        "project": module,
     }
     return StackCoord(module=module, **{**_fields, **kwargs})
 
@@ -147,13 +150,31 @@ class TestProgramStackName:
         assert _exported == {}
 
 
-class TestProgramRegionWarning:
-    @pytest.fixture
-    def warnings(self, monkeypatch) -> list[str]:
-        _messages: list[str] = []
-        monkeypatch.setattr(pulumi.log, "warn", lambda msg, *a, **k: _messages.append(msg))
-        return _messages
+class TestProgramProjectName:
+    def test_module_project_defaults_to_its_code(self, ws):
+        assert _run(ws, "net", project="net")["vpc_id"] == "v-1"
 
+    def test_differing_project_raises_with_expected_name(self, ws):
+        with pytest.raises(ProjectNameError, match="'other'.*'net'"):
+            _run(ws, "net", project="other")
+
+    def test_project_set_by_the_module_is_expected(self, ws, tmp_path):
+        _write(
+            tmp_path / "workspace/modules/net/module.yml",
+            "module:\n  name: net\n  code: net\n  project: shared\n",
+        )
+        assert _run(Workspace(tmp_path), "net", project="shared")["vpc_id"] == "v-1"
+        with pytest.raises(ProjectNameError):
+            _run(Workspace(tmp_path), "net", project="net")
+
+    def test_nothing_is_exported_when_project_differs(self, ws):
+        _exported: dict[str, object] = {}
+        with pytest.raises(ProjectNameError):
+            program(_coord("net", project="other"), ws, exporter=_exported.__setitem__)
+        assert _exported == {}
+
+
+class TestProgramRegion:
     @pytest.fixture
     def config(self, monkeypatch) -> dict[str, str]:
         _values: dict[str, str] = {}
@@ -168,18 +189,25 @@ class TestProgramRegionWarning:
         monkeypatch.setattr(pulumi, "Config", _Config)
         return _values
 
-    def test_matching_region_does_not_warn(self, ws, warnings, config):
+    def test_matching_region_runs(self, ws, config):
         config["alicloud:region"] = "cn-shanghai"
-        _run(ws, "net")
-        assert warnings == []
+        assert _run(ws, "net")["vpc_id"] == "v-1"
 
-    def test_differing_region_warns_under_the_provider_namespace(self, ws, warnings, config):
+    def test_unset_region_runs(self, ws, config):
+        assert _run(ws, "net")["vpc_id"] == "v-1"
+
+    def test_differing_region_raises_under_the_provider_namespace(self, ws, config):
         config["alicloud:region"] = "cn-beijing"
-        _run(ws, "net")
-        assert len(warnings) == 1
-        assert "alicloud:region" in warnings[0] and "'cn-shanghai'" in warnings[0]
+        with pytest.raises(RegionError, match="alicloud:region.*'cn-shanghai'"):
+            _run(ws, "net")
 
-    def test_other_provider_namespace_is_ignored(self, ws, warnings, config):
+    def test_nothing_is_exported_when_region_differs(self, ws, config):
+        config["alicloud:region"] = "cn-beijing"
+        _exported: dict[str, object] = {}
+        with pytest.raises(RegionError):
+            program(_coord("net"), ws, exporter=_exported.__setitem__)
+        assert _exported == {}
+
+    def test_other_provider_namespace_is_ignored(self, ws, config):
         config["aws:region"] = "us-east-1"
-        _run(ws, "net")
-        assert warnings == []
+        assert _run(ws, "net")["vpc_id"] == "v-1"

@@ -25,6 +25,18 @@ class StackNameError(ModuleRuntimeError, ValueError):
     pass
 
 
+class ProjectNameError(ModuleRuntimeError, ValueError):
+    """The running Pulumi project is not the one the module belongs to."""
+
+    pass
+
+
+class RegionError(ModuleRuntimeError, ValueError):
+    """The provider region in stack config differs from the account's region."""
+
+    pass
+
+
 class ModuleLoadError(ModuleRuntimeError):
     """`module.py` is missing or does not follow the module convention."""
 

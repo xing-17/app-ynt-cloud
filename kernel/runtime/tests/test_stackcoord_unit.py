@@ -7,7 +7,7 @@ from kernel.runtime import StackCoord
 
 
 class TestStackCoordFields:
-    def test_stack_name_is_required(self):
+    def test_stack_name_and_project_are_required(self):
         with pytest.raises(TypeError):
             StackCoord(
                 platform="ynt",
@@ -17,18 +17,19 @@ class TestStackCoordFields:
             )  # type: ignore[call-arg]
 
     def test_holds_given_fields(self):
-        _coord = StackCoord("ynt", "prod", "network", "org", "ynt-prod-network-stack")
+        _coord = StackCoord("ynt", "prod", "network", "org", "ynt-prod-network-stack", "network")
         assert (_coord.platform, _coord.account, _coord.module) == ("ynt", "prod", "network")
         assert (_coord.organization, _coord.stack_name) == ("org", "ynt-prod-network-stack")
+        assert _coord.project == "network"
 
     def test_is_immutable(self):
-        _coord = StackCoord("ynt", "prod", "network", "org", "s")
+        _coord = StackCoord("ynt", "prod", "network", "org", "s", "p")
         with pytest.raises(AttributeError):
             _coord.platform = "other"  # type: ignore[misc]
 
     def test_equality_by_value(self):
-        assert StackCoord("a", "b", "c", "d", "s") == StackCoord("a", "b", "c", "d", "s")
-        assert StackCoord("a", "b", "c", "d", "s") != StackCoord("a", "b", "c", "d", "t")
+        assert StackCoord("a", "b", "c", "d", "s", "p") == StackCoord("a", "b", "c", "d", "s", "p")
+        assert StackCoord("a", "b", "c", "d", "s", "p") != StackCoord("a", "b", "c", "d", "t", "p")
 
 
 class _FakeConfig:
@@ -49,6 +50,7 @@ class TestFromPulumi:
             monkeypatch.setattr(pulumi, "Config", lambda *a, **k: _FakeConfig(config))
             monkeypatch.setattr(pulumi, "get_organization", lambda: "org")
             monkeypatch.setattr(pulumi, "get_stack", lambda: "ynt-prod-network-stack")
+            monkeypatch.setattr(pulumi, "get_project", lambda: "network")
 
         return _install
 
@@ -60,6 +62,7 @@ class TestFromPulumi:
             module="network",
             organization="org",
             stack_name="ynt-prod-network-stack",
+            project="network",
         )
 
     @pytest.mark.parametrize("missing", ["platform", "account"])

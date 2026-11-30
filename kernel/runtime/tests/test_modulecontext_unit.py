@@ -55,7 +55,6 @@ class TestModuleContextObjects:
 
     def test_exposes_provider_of_the_account(self):
         assert _overlay().provider is Provider.ALICLOUD
-        assert _overlay(account={"provider": "aws"}).provider is Provider.AWS
 
 
 class TestModuleContextPackages:

@@ -77,6 +77,7 @@ def _coord(module: str, **kwargs) -> StackCoord:
         "account": "ac",
         "organization": "organization",
         "stack_name": f"pc-ac-{module}-stack",
+        "project": module,
     }
     return StackCoord(module=module, **{**_fields, **kwargs})
 

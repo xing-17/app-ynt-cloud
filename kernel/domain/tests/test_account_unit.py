@@ -24,17 +24,18 @@ class TestAccountFields:
 
     @pytest.mark.parametrize("missing", ["provider", "account", "region"])
     def test_missing_required_field_raises(self, missing):
-        data = {"name": "n", "code": "c", "provider": "aws", "account": "1234", "region": "r"}
+        data = {"name": "n", "code": "c", "provider": "alicloud", "account": "1234", "region": "r"}
         data.pop(missing)
         with pytest.raises(ValidationError):
             Account(**data)
 
     def test_provider_is_parsed_from_its_code(self):
-        assert _account(provider="aws").provider is Provider.AWS
+        assert _account(provider="alicloud").provider is Provider.ALICLOUD
 
-    def test_unknown_provider_raises(self):
+    @pytest.mark.parametrize("provider", ["nope", "aws"])
+    def test_unknown_provider_raises(self, provider):
         with pytest.raises(ValidationError):
-            _account(provider="nope")
+            _account(provider=provider)
 
     def test_bootstrap_defaults_to_empty_and_is_not_shared(self):
         assert _account().bootstrap == {}
@@ -61,9 +62,9 @@ class TestAccountFromYaml:
     def test_from_yaml_builds_account(self, tmp_path):
         path = tmp_path / "account.yml"
         path.write_text(
-            "account:\n  name: n\n  code: c\n  provider: aws\n  account: '1234'\n  region: r\n"
+            "account:\n  name: n\n  code: c\n  provider: alicloud\n  account: '1234'\n  region: r\n"
         )
         obj = Account.from_yaml(path)
-        assert obj.provider is Provider.AWS
+        assert obj.provider is Provider.ALICLOUD
         assert obj.account == "1234"
         assert obj.region == "r"

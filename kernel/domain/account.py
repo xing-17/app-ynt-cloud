@@ -27,7 +27,7 @@ class Account(IDomainObject):
         name (str | None):
             Account display name, default is None
         provider (Provider):
-            Cloud provider, e.g. `alicloud` or `aws`
+            Cloud provider, only `alicloud`
         account (str):
             Account ID
         region (str):

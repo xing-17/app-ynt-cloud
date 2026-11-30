@@ -4,6 +4,8 @@ from ._errors import (
     ModuleLoadError,
     ModuleRuntimeError,
     OutputError,
+    ProjectNameError,
+    RegionError,
     StackNameError,
     UpstreamError,
 )
@@ -23,6 +25,8 @@ __all__ = [
     "ModuleLoadError",
     "ModuleRuntimeError",
     "OutputError",
+    "ProjectNameError",
+    "RegionError",
     "StackCoord",
     "StackNameError",
     "StackOutputs",

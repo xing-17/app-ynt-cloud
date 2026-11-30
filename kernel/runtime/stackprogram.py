@@ -7,7 +7,7 @@ import pulumi
 
 from kernel.workspace.workspace import Workspace
 
-from ._errors import StackNameError
+from ._errors import ProjectNameError, RegionError, StackNameError
 from .modulecontext import ModuleContext
 from .moduleload import ModuleLoad
 from .stackcoord import StackCoord
@@ -21,11 +21,11 @@ class StackProgram:
 
     Construction has no side effects. `context` and `upstream` are resolved on first
     access and cached, so they can be read without building anything; `run` does the
-    work: check the stack and region, load `module.py`, call `build`, then validate and
-    export what it returns. Upstream stacks are named by `ModuleContext.qualified_stack`, so
-    a module's Pulumi project name must equal its `Module.project`, which is not checked,
-    and its stack must be named as `ModuleContext.stack` derives it, otherwise `run` raises.
-    A region that does not match only warns.
+    work: check the stack, project and region, load `module.py`, call `build`, then validate
+    and export what it returns. Upstream stacks are named by `ModuleContext.qualified_stack`,
+    so the Pulumi project must be `Module.project` and the stack must be named as
+    `ModuleContext.stack` derives it. A provider region in stack config that differs from
+    the account's region is also rejected. Otherwise `run` raises.
 
     Args:
     ----------
@@ -46,8 +46,8 @@ class StackProgram:
     Methods:
     ----------
         run (StackOutputs):
-            e.g. `StackProgram(coord, workspace).run()`; raises if the stack name, the
-            module or its output is invalid
+            e.g. `StackProgram(coord, workspace).run()`; raises if the stack name, project,
+            region, module or its output is invalid
 
     """
 
@@ -87,6 +87,7 @@ class StackProgram:
 
     def run(self) -> StackOutputs:
         self._check_stack()
+        self._check_project()
         self._check_region()
         _load: ModuleLoad = ModuleLoad(path=self.context.module.endpoint)
         _build: Callable = _load.build
@@ -104,11 +105,19 @@ class StackProgram:
                 f"create it with `pulumi stack init {_expected}`"
             )
 
+    def _check_project(self) -> None:
+        _expected: str = self.context.module.project
+        if self._coord.project != _expected:
+            raise ProjectNameError(
+                f"Pulumi project is named '{self._coord.project}', expected '{_expected}' "
+                f"as set by module '{self.context.module.code}'"
+            )
+
     def _check_region(self) -> None:
         _namespace: str = self.context.provider.namespace
         _region: str | None = pulumi.Config(_namespace).get("region")
         if _region is not None and _region != self.context.region:
-            pulumi.log.warn(
+            raise RegionError(
                 f"Config '{_namespace}:region' is '{_region}' but account "
                 f"'{self.context.account.code}' is in '{self.context.region}'"
             )
