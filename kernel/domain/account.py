@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import Any, ClassVar, Mapping
 
 from pydantic import (
     Field,
@@ -32,6 +32,9 @@ class Account(IDomainObject):
             Account ID
         region (str):
             Account region
+        bootstrap (Mapping[str, Any]):
+            Account-level bootstrap parameters read by `kernel.bootstrap`, default is empty;
+            e.g. `state_bucket` overrides the generated Pulumi state bucket name
         alias (str):
             Account alias
         description (str):
@@ -61,6 +64,10 @@ class Account(IDomainObject):
     region: str = Field(
         ...,
         description="[Required] The region of the account",
+    )
+    bootstrap: Mapping[str, Any] = Field(
+        default_factory=dict,
+        description="[Optional] Account-level bootstrap parameters",
     )
 
     @computed_field

@@ -36,6 +36,13 @@ class TestAccountFields:
         with pytest.raises(ValidationError):
             _account(provider="nope")
 
+    def test_bootstrap_defaults_to_empty_and_is_not_shared(self):
+        assert _account().bootstrap == {}
+        assert _account().bootstrap is not _account().bootstrap
+
+    def test_bootstrap_accepts_a_mapping(self):
+        assert _account(bootstrap={"state_bucket": "b"}).bootstrap == {"state_bucket": "b"}
+
 
 class TestAccountHeadline:
     def test_headline_is_account_and_code(self):
