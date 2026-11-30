@@ -184,6 +184,8 @@ class TestPreview:
                 return _Done(stdout=json.dumps([{"name": _n} for _n in _calls.stacks]))
             if command[1:3] == ["stack", "init"]:
                 return _Done(returncode=_calls.init_code)
+            if command[1:3] == ["config", "set"]:
+                return _Done()
             return _Done(returncode=3)
 
         monkeypatch.setattr(preview.shutil, "which", lambda _name: "/bin/pulumi")
@@ -297,8 +299,13 @@ class TestPreview:
         )
         _init = calls.of("stack init")[0][0]
         assert _init[3:5] == ["dev-prod-net-stack", "--no-select"]
-        assert [_c[0][1] for _c in calls] == ["stack", "stack", "preview"]
+        assert [_c[0][1] for _c in calls] == ["stack", "stack", "config", "config", "preview"]
         assert _code == 3
+
+    def test_platform_and_account_are_written_to_stack_config(self, root, calls):
+        main(["--root", root, "preview", "net", "--plt", "dev", "--acc", "prod"], prog="ynt")
+        _sets = [_c[0][3:5] for _c in calls.of("config set")]
+        assert _sets == [["platform", "dev"], ["account", "prod"]]
 
     def test_failed_stack_creation_stops_before_preview(self, root, calls):
         calls.stacks = []

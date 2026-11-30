@@ -1,0 +1,6 @@
+name: storage
+description: Storage module for managing storage resources
+runtime:
+  name: python
+  options:
+    toolchain: uv

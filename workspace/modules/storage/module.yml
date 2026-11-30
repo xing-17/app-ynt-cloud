@@ -1,0 +1,6 @@
+module:
+  name: storage
+  code: storage
+  description: Storage module for managing storage resources
+  tags:
+    module_code: storage

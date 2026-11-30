@@ -56,6 +56,25 @@ def _ensure_stack(
     return subprocess.run(_init, env=env).returncode
 
 
+def _ensure_config(
+    pulumi: str,
+    stack: str,
+    path: Path,
+    env: dict[str, str],
+    values: dict[str, str],
+) -> int:
+    """
+    Write the stack coordinates the module reads (`StackCoord.from_pulumi`) into stack config.
+
+    """
+    for _key, _value in values.items():
+        _set = [pulumi, "config", "set", _key, _value, "--stack", stack, "--cwd", str(path)]
+        _code: int = subprocess.run(_set, env=env).returncode
+        if _code != 0:
+            return _code
+    return 0
+
+
 class PulumiTarget(NamedTuple):
     """
     One module on one account: its context, backend, `pulumi` binary and process environment.
@@ -133,6 +152,15 @@ def _run_module(
         f"path={relative(module.path, workspace)}\n"
     )
     _code: int = _ensure_stack(_pulumi, _context.stack, module.path, _env)
+    if _code != 0:
+        return _code
+    _code = _ensure_config(
+        _pulumi,
+        _context.stack,
+        module.path,
+        _env,
+        {"platform": platform.code, "account": account.code},
+    )
     if _code != 0:
         return _code
     return subprocess.run(_command, env=_env).returncode
