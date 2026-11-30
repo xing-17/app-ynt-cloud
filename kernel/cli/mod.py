@@ -7,13 +7,15 @@ from kernel.domain import Module
 from kernel.workspace import Workspace
 
 from ._common import (
+    Node,
     add_group,
+    dependency_nodes,
     detail,
     dotenv_state,
     mapping_lines,
     relative,
-    table,
     tag_lines,
+    tree,
 )
 
 
@@ -22,19 +24,11 @@ def _codes(modules: list[Module]) -> str:
 
 
 def _list(workspace: Workspace, args: argparse.Namespace) -> int:
-    _rows: list[list[str]] = []
-    for _m in workspace.modules:
-        _rows.append(
-            [
-                _m.code,
-                _m.project or "",
-                _codes(workspace.get_depend_ons(_m.code)),
-                _codes(workspace.get_depend_bys(_m.code)),
-                relative(_m.path, workspace),
-            ]
-        )
-    print(table(["CODE", "PROJECT", "DEPENDS_ON", "DEPENDED_BY", "PATH"], _rows))
-    print(f"\n{len(_rows)} module(s)")
+    def _label(module: Module) -> str:
+        return f"{module.code}  {relative(module.path, workspace)}"
+
+    _nodes: list[Node] = dependency_nodes(workspace, _label)
+    print(tree(f"modules ({len(workspace.modules)}), nested under what they depend on", _nodes))
     return 0
 
 

@@ -7,32 +7,31 @@ from kernel.domain import Account
 from kernel.workspace import Workspace
 
 from ._common import (
+    Node,
     add_group,
     detail,
     dotenv_state,
+    fields,
     mapping_lines,
     relative,
-    table,
     tag_lines,
+    tree,
 )
 
 
 def _list(workspace: Workspace, args: argparse.Namespace) -> int:
-    _rows: list[list[str]] = []
+    _nodes: list[Node] = []
     for _a in workspace.accounts:
-        _rows.append(
-            [
-                _a.code,
-                _a.name or "",
-                _a.alias,
-                _a.provider.value,
-                _a.account,
-                _a.region,
-                _a.description,
-            ]
-        )
-    print(table(["CODE", "NAME", "ALIAS", "PROVIDER", "ACCOUNT", "REGION", "DESCRIPTION"], _rows))
-    print(f"\n{len(_rows)} account(s)")
+        _label: str = f"{_a.code}  {_a.name}" if _a.name else _a.code
+        _pairs: list[tuple[str, str]] = [
+            ("alias", _a.alias),
+            ("provider", _a.provider.value),
+            ("account", _a.account),
+            ("region", _a.region),
+            ("description", _a.description),
+        ]
+        _nodes.append((_label, fields(_pairs)))
+    print(tree(f"accounts ({len(_nodes)})", _nodes))
     return 0
 
 

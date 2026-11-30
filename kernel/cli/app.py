@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 import argparse
-import sys
 from typing import Sequence
 
 from kernel.bootstrap import BootstrapError
 from kernel.domain import DomainObjectError, NotFoundError
 from kernel.workspace import Workspace
 
-from . import acc, bootstrap, mod, plt, preview
+from . import acc, bootstrap, deploy, mod, plt, preview, status
+from ._common import error
 
 
 def build_parser(
@@ -38,7 +38,9 @@ def build_parser(
     acc.register(_commands)
     mod.register(_commands)
     bootstrap.register(_commands)
+    status.register(_commands)
     preview.register(_commands)
+    deploy.register(_commands)
     return _parser
 
 
@@ -68,7 +70,7 @@ def main(
         _workspace: Workspace = Workspace(_args.root)
         return _handler(_workspace, _args)
     except NotFoundError as e:
-        print(f"error: {e.args[0]}", file=sys.stderr)
+        error(e.args[0])
     except (BootstrapError, DomainObjectError, OSError) as e:
-        print(f"error: {e}", file=sys.stderr)
+        error(str(e))
     return 1

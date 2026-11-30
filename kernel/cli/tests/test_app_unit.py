@@ -58,19 +58,24 @@ class TestCommands:
     def test_bare_group_lists(self, root, capsys):
         assert main(["--root", root, "plt"], prog="ynt") == 0
         _out = capsys.readouterr().out
-        assert "dev-plt" in _out
-        assert "1 platform(s)" in _out
+        assert "platforms (1)" in _out
+        assert "└── dev  dev-plt" in _out
+        assert "    ├── alias    开发" in _out
+        assert "    └── region   (inherited from the account)" in _out
 
     def test_acc_list(self, root, capsys):
         assert main(["--root", root, "acc", "list"], prog="ynt") == 0
         _out = capsys.readouterr().out
-        assert "alicloud" in _out
-        assert "cn-shanghai" in _out
+        assert "accounts (1)" in _out
+        assert "├── provider  alicloud" in _out
+        assert "└── region    cn-shanghai" in _out
 
-    def test_mod_list_shows_dependencies(self, root, capsys):
+    def test_mod_list_nests_dependents_under_dependencies(self, root, capsys):
         assert main(["--root", root, "mod"], prog="ynt") == 0
         _lines = capsys.readouterr().out.splitlines()
-        assert any(_l.startswith("app") and "net" in _l for _l in _lines)
+        assert _lines[0].startswith("modules (2)")
+        assert _lines[1] == "└── net  workspace/modules/net"
+        assert _lines[2] == "    └── app  workspace/modules/app"
 
     def test_plt_show_marks_inherited(self, root, capsys):
         assert main(["--root", root, "plt", "show", "dev"], prog="ynt") == 0
@@ -112,7 +117,7 @@ class TestPreview:
     def calls(self, root, monkeypatch):
         from pathlib import Path
 
-        from kernel.cli import preview
+        from kernel.cli import _pulumi as preview
 
         (Path(root) / "workspace" / "accounts" / "a.env").write_text(
             "ALICLOUD_ACCESS_KEY=ak\nALICLOUD_SECRET_KEY=sk\n", encoding="utf-8"
@@ -172,6 +177,66 @@ class TestPreview:
         monkeypatch.chdir(Path(root) / "workspace" / "modules" / "net")
         main(["--root", root, "preview", "--plt", "dev", "--acc", "prod"], prog="ynt")
         assert calls.preview[0][3] == "dev-prod-net-stack"
+
+    def test_with_upstream_previews_dependencies_first_and_stops_on_failure(self, root, calls):
+        calls.stacks = ["dev-prod-net-stack", "dev-prod-app-stack"]
+        _code = main(
+            ["--root", root, "preview", "app", "--plt", "dev", "--acc", "prod", "--with-upstream"],
+            prog="ynt",
+        )
+        _previews = [_c[0][3] for _c in calls.of("preview")]
+        assert _previews == ["dev-prod-net-stack"]
+        assert _code == 3
+
+    def test_without_upstream_only_previews_the_module(self, root, calls):
+        calls.stacks = ["dev-prod-app-stack"]
+        main(["--root", root, "preview", "app", "--plt", "dev", "--acc", "prod"], prog="ynt")
+        assert [_c[0][3] for _c in calls.of("preview")] == ["dev-prod-app-stack"]
+
+    def test_refresh_is_passed_through_only_when_asked(self, root, calls):
+        main(["--root", root, "preview", "net", "--plt", "dev", "--acc", "prod"], prog="ynt")
+        assert "--refresh" not in calls.preview[0]
+        calls.clear()
+        main(
+            ["--root", root, "preview", "net", "--plt", "dev", "--acc", "prod", "--refresh"],
+            prog="ynt",
+        )
+        assert "--refresh" in calls.preview[0]
+
+    def test_deploy_refreshes_and_asks_by_default(self, root, calls):
+        _code = main(["--root", root, "deploy", "net", "--plt", "dev", "--acc", "prod"], prog="ynt")
+        _command = calls.of("up")[0][0]
+        assert _code == 3
+        assert _command[:4] == ["/bin/pulumi", "up", "--stack", "dev-prod-net-stack"]
+        assert "--refresh" in _command
+        assert "--yes" not in _command
+
+    def test_deploy_options_skip_refresh_and_confirmation(self, root, calls):
+        main(
+            [
+                "--root",
+                root,
+                "deploy",
+                "net",
+                "--plt",
+                "dev",
+                "--acc",
+                "prod",
+                "--no-refresh",
+                "-y",
+            ],
+            prog="ynt",
+        )
+        _command = calls.of("up")[0][0]
+        assert "--refresh" not in _command
+        assert "--yes" in _command
+
+    def test_deploy_with_upstream_stops_on_failure(self, root, calls):
+        main(
+            ["--root", root, "deploy", "app", "--plt", "dev", "--acc", "prod", "--with-upstream"],
+            prog="ynt",
+        )
+        assert [_c[0][3] for _c in calls.of("up")] == ["dev-prod-net-stack"]
 
     def test_existing_stack_is_not_created_again(self, root, calls):
         main(["--root", root, "preview", "net", "--plt", "dev", "--acc", "prod"], prog="ynt")
@@ -272,3 +337,100 @@ class TestBootstrapCommand:
         assert main(["--root", root, "bootstrap", "--plt", "dev", "--acc", "x"], prog="ynt") == 1
         assert "Account not found: 'x'" in capsys.readouterr().err
         assert contexts == []
+
+
+class TestStatus:
+    @pytest.fixture
+    def pulumi(self, root, monkeypatch):
+        from pathlib import Path
+
+        from kernel.cli import _pulumi
+
+        (Path(root) / "workspace" / "accounts" / "a.env").write_text(
+            "ALICLOUD_ACCESS_KEY=ak\nALICLOUD_SECRET_KEY=sk\n", encoding="utf-8"
+        )
+
+        class _Done:
+            def __init__(self, returncode=0, stdout="", stderr=""):
+                self.returncode = returncode
+                self.stdout = stdout
+                self.stderr = stderr
+
+        class _Pulumi:
+            def __init__(self):
+                self.calls: list[list[str]] = []
+                self.stacks: list[dict] = [
+                    {"name": "dev-prod-net-stack", "resourceCount": 3, "lastUpdate": "bad"}
+                ]
+                self.outputs: dict = {"vpc_id": "vpc-1", "subnets": ["a", "b"]}
+                self.ls_error: str = ""
+
+            def run(self, command, env, **kwargs):
+                self.calls.append(command)
+                if command[1:3] == ["stack", "ls"]:
+                    if self.ls_error:
+                        return _Done(returncode=255, stderr=self.ls_error)
+                    return _Done(stdout=json.dumps(self.stacks))
+                if command[1:3] == ["stack", "output"]:
+                    return _Done(stdout=json.dumps(self.outputs))
+                raise AssertionError(f"status must be read-only: {command}")
+
+        _fake = _Pulumi()
+        monkeypatch.setattr(_pulumi.shutil, "which", lambda _name: "/bin/pulumi")
+        monkeypatch.setattr(_pulumi.subprocess, "run", _fake.run)
+        return _fake
+
+    def _status(self, root, capsys, *extra):
+        _argv = ["--root", root, "status", "--plt", "dev", "--acc", "prod", *extra]
+        assert main(_argv, prog="ynt") == 0
+        return capsys.readouterr().out.splitlines()
+
+    def test_all_modules_nested_under_their_dependencies(self, root, pulumi, capsys):
+        _lines = self._status(root, capsys)
+        assert _lines[0] == "dev / prod  (123, cn-shanghai)"
+        assert _lines[1].startswith("├── backend  s3://dev-prod-pulumi-state?")
+        assert _lines[2] == "└── modules (2)"
+        assert _lines[3] == "    └── net  deployed, 3 resources, updated bad"
+        assert _lines[4] == "        └── app  no stack"
+
+    def test_only_lists_stacks(self, root, pulumi, capsys):
+        self._status(root, capsys)
+        assert all(_c[1:3] == ["stack", "ls"] for _c in pulumi.calls)
+
+    def test_empty_stack_is_told_apart(self, root, pulumi, capsys):
+        pulumi.stacks = [{"name": "dev-prod-net-stack"}]
+        assert "net  empty stack" in "\n".join(self._status(root, capsys))
+
+    def test_backend_error_is_shown_on_the_module(self, root, pulumi, capsys):
+        pulumi.ls_error = "error: bucket missing\nmore"
+        _out = "\n".join(self._status(root, capsys))
+        assert "net  error: bucket missing" in _out
+
+    def test_one_module_shows_detail_and_outputs(self, root, pulumi, capsys):
+        _out = "\n".join(self._status(root, capsys, "net"))
+        assert "└── net  deployed, 3 resources" in _out
+        assert "stack  dev-prod-net-stack" in _out
+        assert "vpc_id   vpc-1" in _out
+        assert 'subnets  ["a", "b"]' in _out
+        assert "depended by" in _out
+        assert "app  no stack" in _out
+        assert "depends on" not in _out
+
+    def test_one_module_without_stack_has_no_outputs(self, root, pulumi, capsys):
+        _out = "\n".join(self._status(root, capsys, "app"))
+        assert "outputs" not in _out
+        assert "depends on" in _out
+        assert not any(_c[1:3] == ["stack", "output"] for _c in pulumi.calls)
+
+    def test_unknown_module_fails(self, root, pulumi, capsys):
+        _argv = ["--root", root, "status", "nope", "--plt", "dev", "--acc", "prod"]
+        assert main(_argv, prog="ynt") == 1
+        assert "Module not found: 'nope'" in capsys.readouterr().err
+
+    def test_missing_pulumi_fails(self, root, pulumi, capsys, monkeypatch):
+        from kernel.cli import _pulumi
+
+        monkeypatch.setattr(_pulumi.shutil, "which", lambda _name: None)
+        _argv = ["--root", root, "status", "--plt", "dev", "--acc", "prod"]
+        assert main(_argv, prog="ynt") == 1
+        assert "`pulumi` not found" in capsys.readouterr().err

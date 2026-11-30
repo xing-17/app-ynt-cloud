@@ -7,30 +7,37 @@ from kernel.domain import Platform
 from kernel.workspace import Workspace
 
 from ._common import (
+    Node,
     add_group,
     detail,
     dotenv_state,
+    fields,
     mapping_lines,
     relative,
-    table,
     tag_lines,
+    tree,
 )
+
+_INHERIT: str = "(inherited from the account)"
 
 
 def _list(workspace: Workspace, args: argparse.Namespace) -> int:
-    _rows: list[list[str]] = []
+    _nodes: list[Node] = []
     for _p in workspace.platforms:
-        _rows.append(
-            [_p.code, _p.name or "", _p.alias, _p.account or "", _p.region or "", _p.description]
-        )
-    print(table(["CODE", "NAME", "ALIAS", "ACCOUNT", "REGION", "DESCRIPTION"], _rows))
-    print(f"\n{len(_rows)} platform(s); `-` in ACCOUNT / REGION means inherited from the account")
+        _label: str = f"{_p.code}  {_p.name}" if _p.name else _p.code
+        _pairs: list[tuple[str, str]] = [
+            ("alias", _p.alias),
+            ("account", _p.account or _INHERIT),
+            ("region", _p.region or _INHERIT),
+            ("description", _p.description),
+        ]
+        _nodes.append((_label, fields(_pairs)))
+    print(tree(f"platforms ({len(_nodes)})", _nodes))
     return 0
 
 
 def _show(workspace: Workspace, args: argparse.Namespace) -> int:
     _p: Platform = workspace.get_platform(args.code)
-    _inherit: str = "(inherited from the account)"
     print(
         detail(
             f"Platform {_p.headline}",
@@ -39,8 +46,8 @@ def _show(workspace: Workspace, args: argparse.Namespace) -> int:
                 ("name", _p.name or ""),
                 ("alias", _p.alias),
                 ("description", _p.description),
-                ("account", _p.account or _inherit),
-                ("region", _p.region or _inherit),
+                ("account", _p.account or _INHERIT),
+                ("region", _p.region or _INHERIT),
                 ("source", relative(_p.source, workspace)),
                 ("dotenv", dotenv_state(_p, workspace)),
                 ("resources", mapping_lines(_p.resources)),
