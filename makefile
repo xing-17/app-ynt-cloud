@@ -3,36 +3,25 @@ APP_NAME := $(shell grep '^name' pyproject.toml | head -1 | cut -d '"' -f2)
 APP_ALIAS := 应天
 APP_VERS := $(shell grep '^version' pyproject.toml | head -1 | cut -d '"' -f2)
 APP_PATH := $(abspath .)
-ENV_NAME := $(APP_NAME)
-ENV_FILE := environment.yml
 
+export PATH := $(HOME)/.local/bin:$(PATH)
 
 env:
-	@echo "[$(APP_NAME)@$(APP_ALIAS)] setting up env '$(ENV_NAME)' from '$(ENV_FILE)' ..."
-	@if ! conda env list | grep -qE "^$(ENV_NAME)[[:space:]]"; then \
-		echo "[$(APP_NAME)@$(APP_ALIAS)] create env '$(ENV_NAME)'"; \
-		conda env create -f $(ENV_FILE); \
-	else \
-		echo "[$(APP_NAME)@$(APP_ALIAS)] update env '$(ENV_NAME)'"; \
-		conda env update -n $(ENV_NAME) -f $(ENV_FILE); \
-	fi
+	@echo "[$(APP_NAME)@$(APP_ALIAS)] syncing .venv (pyproject.toml + uv.lock) ..."
+	@command -v uv >/dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | sh
+	@uv sync
 	@echo "[$(APP_NAME)@$(APP_ALIAS)] env setup OK ✅ "
-	@echo "[$(APP_NAME)@$(APP_ALIAS)] activate by 'conda activate $(ENV_NAME)'"
+	@echo "[$(APP_NAME)@$(APP_ALIAS)] run with 'uv run <cmd>' or activate by 'source .venv/bin/activate'"
 
 install:
-	@echo "[$(APP_NAME)@$(APP_ALIAS)] installing (pyproject.toml) ..."
-	@conda run -n $(ENV_NAME) python -m pip install --upgrade pip
-	@conda run -n $(ENV_NAME) sh -c 'python -m pip install ".[dev]"'
-	@pip install .
-	@pip install .[dev]
+	@echo "[$(APP_NAME)@$(APP_ALIAS)] installing (uv.lock) ..."
+	@uv sync --frozen
 	@echo "[$(APP_NAME)@$(APP_ALIAS)] 'dependencies' installed ✅ "
 
 upgrade:
 	@echo "[$(APP_NAME)@$(APP_ALIAS)] upgrading (pyproject.toml) ..."
-	@conda run -n $(ENV_NAME) python -m pip install --upgrade pip
-	@conda run -n $(ENV_NAME) sh -c 'python -m pip install --upgrade ".[dev]"'
-	@pip install --upgrade .
-	@pip install --upgrade .[dev]
+	@uv lock --upgrade
+	@uv sync
 	@echo "[$(APP_NAME)@$(APP_ALIAS)] 'dependencies' upgraded ✅ "
 
 clean:
@@ -54,12 +43,7 @@ clean:
 	@echo "[$(APP_NAME)@$(APP_ALIAS)] 'python caches' cleaned ✅ "
 
 lint:
-	@ruff format .
-	@ruff check . --fix
-	@ruff check .
+	@uv run ruff format .
+	@uv run ruff check . --fix
+	@uv run ruff check .
 	@echo "[$(APP_NAME)@$(APP_ALIAS)] 'library' lint checked ✅"
-
-start:
-	@echo "[$(APP_NAME)@$(APP_ALIAS)] starting node ..."
-	@fortress up
-	@echo "[$(APP_NAME)@$(APP_ALIAS)] node started ✅ "

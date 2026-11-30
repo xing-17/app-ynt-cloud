@@ -1,6 +1,6 @@
 [project]
 name = "app-ynt-cloud"
-version = "0.2.0"
+version = "0.6.0"
 description = "ynt cloud platform on aliyun"
 readme = "README.md"
 authors = [
@@ -17,8 +17,12 @@ dependencies = [
     "omegaconf>=2.4",
     "jinja2>=3.0",
     "python-dotenv>=1.0",
-    "lib-x-xlogging==1.7.1"
+    "oss2>=2.19.1",
 ]
+
+# Alias of `python -m kernel.cli`; the name is chosen per project, e.g. `<cloud cli>` elsewhere.
+[project.scripts]
+ynt = "kernel.cli:main"
 
 [dependency-groups]
 dev = [
@@ -41,6 +45,9 @@ exclude = ["*tests*"]
 
 [tool.pytest.ini_options]
 testpaths = ["kernel"]
+filterwarnings = [
+    "ignore:There is no current event loop:DeprecationWarning:pulumi.runtime.resource",
+]
 
 [tool.ruff]
 line-length = 100
