@@ -2,8 +2,8 @@ platform:
   name: "ynt-cloud"
   code: "ynt"
   alias: "应天"
-  account: "1594966724013997"
-  region: "cn-shanghai"
+  # account: "1594966724013997"
+  # region: "cn-shanghai"
   description: "平台根账号"  
   tags:
     platform_code: "ynt"
