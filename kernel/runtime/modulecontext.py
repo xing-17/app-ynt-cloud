@@ -9,9 +9,9 @@ from kernel.package import PackageStore
 from kernel.util.environ import IEnviron
 
 
-class Overlay:
+class ModuleContext:
     """
-    Overlay of one module deployed onto one account of one platform.
+    Context of one module deployed onto one account of one platform.
 
     `resources` and `tags` are merged in the order platform, account, module;
     later layers win and nested mappings are merged deeply.
@@ -19,11 +19,11 @@ class Overlay:
     Attributes:
     ----------
         platform (Platform):
-            e.g. `overlay.platform.code`
+            e.g. `context.platform.code`
         account (Account):
-            e.g. `overlay.account.name`
+            e.g. `context.account.name`
         module (Module):
-            e.g. `overlay.module.name`
+            e.g. `context.module.name`
         provider (Provider):
             Cloud provider of `account`
         account_id (str):
@@ -32,8 +32,8 @@ class Overlay:
         region (str):
             `platform.region` when set, else the region of `account`
         packages (PackageStore):
-            Store of fetched packages, e.g. `overlay.packages.resolve("pypi_code/demo")`;
-            raises RuntimeError when the overlay was built without one
+            Store of fetched packages, e.g. `context.packages.resolve("pypi_code/demo")`;
+            raises RuntimeError when the context was built without one
         project (str):
             Pulumi project name, which is `module.project` (`module.code` unless set);
             several modules may share one project
@@ -60,11 +60,11 @@ class Overlay:
         to_mapping (dict):
             Plain dict of codes, ids, stack, resources and tags
         qualified_stack (str):
-            e.g. `overlay.qualified_stack("organization")`; the fully qualified
+            e.g. `context.qualified_stack("organization")`; the fully qualified
             `<organization>/<project>/<stack>` that a stack reference needs. The
             organization belongs to the backend, so it is passed in
         inject (None):
-            e.g. `overlay.inject(overwrite=False)`; writes `dotenv` into the whole
+            e.g. `context.inject(overwrite=False)`; writes `dotenv` into the whole
             process environment via `IEnviron`, overriding existing variables by default
 
     """
@@ -159,7 +159,7 @@ class Overlay:
     @property
     def packages(self) -> PackageStore:
         if self._packages is None:
-            raise RuntimeError("Overlay was built without a package store")
+            raise RuntimeError("ModuleContext was built without a package store")
         return self._packages
 
     @property
@@ -189,11 +189,13 @@ class Overlay:
             return OmegaConf.to_container(_node, resolve=True)
         return _node
 
-    def get_tags(self) -> dict:
-        return OmegaConf.to_container(self.tags)
-
-    def tags_of(
+    def get_tags(
         self,
-        updates: dict[str, str],
-    ) -> dict[str, str]:
-        return {**self.get_tags(), **updates}
+        extra: dict[str, str] | None = None,
+    ) -> dict:
+        _tags = OmegaConf.to_container(self.tags)
+        _extra = extra or {}
+        return {
+            **_tags,
+            **_extra,
+        }

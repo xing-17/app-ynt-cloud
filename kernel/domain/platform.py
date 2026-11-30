@@ -26,10 +26,10 @@ class Platform(IDomainObject):
         name (str | None):
             Platform display name, default is None
         account (str | None):
-            Account id that takes priority over the account's own in `Overlay`, so
+            Account id that takes priority over the account's own in `ModuleContext`, so
             one account can host several platforms; default is None
         region (str | None):
-            Region that takes priority over the account's own in `Overlay`, default is None
+            Region that takes priority over the account's own in `ModuleContext`, default is None
         alias (str):
             Platform alias
         description (str):

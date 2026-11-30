@@ -7,7 +7,7 @@ from omegaconf.errors import ConfigAttributeError, ConfigKeyError, ReadonlyConfi
 
 from kernel.domain import Account, Module, Platform, Provider
 from kernel.package import PackageStore
-from kernel.runtime import Overlay
+from kernel.runtime import ModuleContext
 
 
 def _overlay(
@@ -23,14 +23,14 @@ def _overlay(
         "region": "cn-shanghai",
         **(account or {}),
     }
-    return Overlay(
+    return ModuleContext(
         platform=Platform(name="p", code="pc", **(platform or {})),
         account=Account(**_account),
         module=Module(name="m", code="mc", **(module or {})),
     )
 
 
-class TestOverlayObjects:
+class TestModuleContextObjects:
     def test_exposes_objects_by_attribute(self):
         overlay = _overlay()
         assert overlay.platform.code == "pc"
@@ -58,10 +58,10 @@ class TestOverlayObjects:
         assert _overlay(account={"provider": "aws"}).provider is Provider.AWS
 
 
-class TestOverlayPackages:
+class TestModuleContextPackages:
     def test_exposes_the_given_store(self, tmp_path):
         store = PackageStore(tmp_path / "packages")
-        overlay = Overlay(
+        overlay = ModuleContext(
             platform=Platform(code="pc"),
             account=Account(code="ac", provider="alicloud", account="1", region="r"),
             module=Module(code="mc"),
@@ -74,7 +74,7 @@ class TestOverlayPackages:
             _overlay().packages
 
 
-class TestOverlayQualifiedStack:
+class TestModuleContextQualifiedStack:
     def test_project_is_the_module_code(self):
         assert _overlay().project == "mc"
 
@@ -85,7 +85,7 @@ class TestOverlayQualifiedStack:
         assert _overlay().qualified_stack("my-org").startswith("my-org/")
 
 
-class TestOverlayTags:
+class TestModuleContextTags:
     def test_tags_merge_with_later_layer_winning(self):
         overlay = _overlay(
             platform={"tags": {"a": "p", "b": "p"}},
@@ -105,7 +105,7 @@ class TestOverlayTags:
             overlay.tags.a = "x"
 
 
-class TestOverlayGetTags:
+class TestModuleContextGetTags:
     def test_returns_plain_merged_dict(self):
         overlay = _overlay(
             platform={"tags": {"a": "p", "b": "p"}},
@@ -125,7 +125,7 @@ class TestOverlayGetTags:
         assert overlay.tags == {"a": "p"}
 
 
-class TestOverlayResources:
+class TestModuleContextResources:
     def test_supports_item_and_attribute_access(self):
         overlay = _overlay(account={"resources": {"bucket": {"datalake": {"name": "x"}}}})
         assert overlay.resources["bucket"]["datalake"]["name"] == "x"
@@ -153,7 +153,7 @@ class TestOverlayResources:
             overlay.resources.bucket.name = "y"
 
 
-class TestOverlayGetResources:
+class TestModuleContextGetResources:
     _RESOURCES = {
         "bucket": {"datalake": {"name": "x"}},
         "vpc": {"main": {"cidr": "10.0.0.0/16"}},
@@ -197,7 +197,7 @@ class TestOverlayGetResources:
         assert overlay.resources.bucket.datalake.name == "x"
 
 
-class TestOverlayToMapping:
+class TestModuleContextToMapping:
     def test_returns_plain_dict(self):
         overlay = _overlay(
             platform={"tags": {"t": "p"}},
@@ -222,10 +222,10 @@ def _with_dotenv(overlay_kwargs: dict[str, dict[str, str]]):
     _platform._dotenv = overlay_kwargs.get("platform", {})
     _account._dotenv = overlay_kwargs.get("account", {})
     _module._dotenv = overlay_kwargs.get("module", {})
-    return Overlay(platform=_platform, account=_account, module=_module)
+    return ModuleContext(platform=_platform, account=_account, module=_module)
 
 
-class TestOverlayDotenv:
+class TestModuleContextDotenv:
     def test_merges_with_later_layer_winning(self):
         overlay = _with_dotenv(
             {
@@ -249,8 +249,8 @@ class TestOverlayDotenv:
         assert "SECRET" not in str(overlay.to_mapping())
 
 
-class TestOverlayInject:
-    _KEY = "YNT_TEST_OVERLAY_KEY"
+class TestModuleContextInject:
+    _KEY = "YNT_TEST_MODULECONTEXT_KEY"
 
     @pytest.fixture(autouse=True)
     def _clean(self, monkeypatch):

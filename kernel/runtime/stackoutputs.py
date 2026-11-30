@@ -31,7 +31,7 @@ class StackOutputs(Mapping[str, Any]):
     Methods:
     ----------
         of (StackOutputs):
-            e.g. `StackOutputs.of(build(overlay, upstream))`
+            e.g. `StackOutputs.of(build(context, upstream))`
         export (None):
             e.g. `outputs.export()`; `pulumi.export` for each item, or `method`
             when given

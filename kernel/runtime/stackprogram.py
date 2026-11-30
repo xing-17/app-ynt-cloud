@@ -8,8 +8,8 @@ import pulumi
 from kernel.workspace.workspace import Workspace
 
 from ._errors import StackNameError
+from .modulecontext import ModuleContext
 from .moduleload import ModuleLoad
-from .overlay import Overlay
 from .stackcoord import StackCoord
 from .stackoutputs import StackOutputs
 from .upstream import Upstream
@@ -19,12 +19,12 @@ class StackProgram:
     """
     One module deployed to one stack: what it resolves to, and how it runs.
 
-    Construction has no side effects. `overlay` and `upstream` are resolved on first
+    Construction has no side effects. `context` and `upstream` are resolved on first
     access and cached, so they can be read without building anything; `run` does the
     work: check the stack and region, load `module.py`, call `build`, then validate and
-    export what it returns. Upstream stacks are named by `Overlay.qualified_stack`, so
+    export what it returns. Upstream stacks are named by `ModuleContext.qualified_stack`, so
     a module's Pulumi project name must equal its `Module.project`, which is not checked,
-    and its stack must be named as `Overlay.stack` derives it, otherwise `run` raises.
+    and its stack must be named as `ModuleContext.stack` derives it, otherwise `run` raises.
     A region that does not match only warns.
 
     Args:
@@ -38,7 +38,7 @@ class StackProgram:
 
     Attributes:
     ----------
-        overlay (Overlay):
+        context (ModuleContext):
             Configuration of the module on the account and platform
         upstream (Upstream):
             Outputs of the stacks of the modules it depends on
@@ -62,14 +62,14 @@ class StackProgram:
         self._exporter: Callable[[str, Any], None] | None = exporter
 
     @cached_property
-    def overlay(self) -> Overlay:
-        return self._overlay_of(self._coord.module)
+    def context(self) -> ModuleContext:
+        return self._context_of(self._coord.module)
 
-    def _overlay_of(
+    def _context_of(
         self,
         module: str,
-    ) -> Overlay:
-        return Overlay(
+    ) -> ModuleContext:
+        return ModuleContext(
             platform=self._workspace.get_platform(self._coord.platform),
             account=self._workspace.get_account(self._coord.account),
             module=self._workspace.get_module(module),
@@ -79,25 +79,25 @@ class StackProgram:
     @cached_property
     def upstream(self) -> Upstream:
         _stacks: dict[str, str] = {}
-        _module_code: str = self.overlay.module.code
+        _module_code: str = self.context.module.code
         for _dep in self._workspace.get_depend_ons(_module_code):
-            _dep_overlay: Overlay = self._overlay_of(_dep.code)
-            _stacks[_dep.code] = _dep_overlay.qualified_stack(self._coord.organization)
+            _dep_context: ModuleContext = self._context_of(_dep.code)
+            _stacks[_dep.code] = _dep_context.qualified_stack(self._coord.organization)
         return Upstream.from_stacks(_stacks)
 
     def run(self) -> StackOutputs:
         self._check_stack()
         self._check_region()
-        _load: ModuleLoad = ModuleLoad(path=self.overlay.module.endpoint)
+        _load: ModuleLoad = ModuleLoad(path=self.context.module.endpoint)
         _build: Callable = _load.build
         _outputs: StackOutputs = StackOutputs.of(
-            value=_build(self.overlay, self.upstream),
+            value=_build(self.context, self.upstream),
         )
         _outputs.export(self._exporter)
         return _outputs
 
     def _check_stack(self) -> None:
-        _expected: str = self.overlay.stack
+        _expected: str = self.context.stack
         if self._coord.stack_name != _expected:
             raise StackNameError(
                 f"Stack is named '{self._coord.stack_name}', expected '{_expected}'; "
@@ -105,10 +105,10 @@ class StackProgram:
             )
 
     def _check_region(self) -> None:
-        _namespace: str = self.overlay.provider.namespace
+        _namespace: str = self.context.provider.namespace
         _region: str | None = pulumi.Config(_namespace).get("region")
-        if _region is not None and _region != self.overlay.region:
+        if _region is not None and _region != self.context.region:
             pulumi.log.warn(
                 f"Config '{_namespace}:region' is '{_region}' but account "
-                f"'{self.overlay.account.code}' is in '{self.overlay.region}'"
+                f"'{self.context.account.code}' is in '{self.context.region}'"
             )

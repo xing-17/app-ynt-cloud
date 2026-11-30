@@ -5,7 +5,7 @@ Subpackages:
 ----------
     domain: platform, account and module definitions loaded from YAML
     package: fetched package items and the store holding them
-    runtime: runs one module as a Pulumi program; `Overlay` and `Upstream` are its inputs
+    runtime: runs one module as a Pulumi program; `ModuleContext` and `Upstream` are its inputs
     util: small helpers for paths, environment, pip and time
     workspace: on-disk workspace and the dependency graph of its modules
 """

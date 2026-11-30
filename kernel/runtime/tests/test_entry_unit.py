@@ -100,9 +100,9 @@ class TestProgram:
         with pytest.raises(NotFoundError):
             _run(ws, "missing")
 
-    def test_overlay_shares_the_workspace_package_store(self, ws):
+    def test_context_shares_the_workspace_package_store(self, ws):
         _program = StackProgram(_coord("net"), ws)
-        assert _program.overlay.packages is ws.package_store
+        assert _program.context.packages is ws.package_store
 
     def test_unknown_platform_raises(self, ws):
         with pytest.raises(NotFoundError):

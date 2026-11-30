@@ -7,9 +7,9 @@ import pytest
 
 from kernel.domain import NotFoundError
 from kernel.runtime import (
+    ModuleContext,
     ModuleLoadError,
     OutputError,
-    Overlay,
     StackCoord,
     StackNameError,
     StackOutputs,
@@ -85,34 +85,34 @@ class TestConstruction:
     def test_unknown_module_does_not_raise_until_resolved(self, ws):
         _program = StackProgram(_coord("missing"), ws)
         with pytest.raises(NotFoundError):
-            _program.overlay
+            _program.context
 
     def test_creates_no_stack_reference(self, ws):
         StackProgram(_coord("app"), ws)
         assert _FakeReference.created == []
 
 
-class TestOverlay:
+class TestContext:
     def test_is_resolved_from_the_coord(self, ws):
-        _overlay = StackProgram(_coord("app"), ws).overlay
-        assert isinstance(_overlay, Overlay)
-        assert (_overlay.platform.code, _overlay.account.code, _overlay.module.code) == (
+        _context = StackProgram(_coord("app"), ws).context
+        assert isinstance(_context, ModuleContext)
+        assert (_context.platform.code, _context.account.code, _context.module.code) == (
             "pc",
             "ac",
             "app",
         )
-        assert _overlay.stack == "pc-ac-app-stack"
+        assert _context.stack == "pc-ac-app-stack"
 
     def test_is_cached(self, ws):
         _program = StackProgram(_coord("net"), ws)
-        assert _program.overlay is _program.overlay
+        assert _program.context is _program.context
 
     def test_shares_the_workspace_package_store(self, ws):
-        assert StackProgram(_coord("net"), ws).overlay.packages is ws.package_store
+        assert StackProgram(_coord("net"), ws).context.packages is ws.package_store
 
     def test_unknown_account_raises(self, ws):
         with pytest.raises(NotFoundError):
-            StackProgram(_coord("net", account="nope"), ws).overlay
+            StackProgram(_coord("net", account="nope"), ws).context
 
 
 class TestUpstream:

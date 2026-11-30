@@ -11,7 +11,7 @@ class StackCoord(NamedTuple):
 
     `platform` and `account` give the environment, `module` the thing deployed in it.
     The three together identify exactly one stack, `<platform>-<account>-<module>-stack`,
-    and `StackProgram` turns them into the module's `Overlay`. `organization`
+    and `StackProgram` turns them into the module's `ModuleContext`. `organization`
     and `stack_name` are not coordinates; they are read from the Pulumi runtime, and
     `StackProgram` rejects a `stack_name` that differs from the derived one.
 
@@ -29,7 +29,7 @@ class StackCoord(NamedTuple):
         organization (str):
             Organization of the backend, e.g. `organization` on a DIY backend
         stack_name (str):
-            Name of the stack Pulumi is running; only compared with the one the overlay
+            Name of the stack Pulumi is running; only compared with the one the context
             derives, never parsed for coordinates
 
     Methods:

@@ -8,7 +8,7 @@ from kernel.domain import Account, Platform, Provider
 class BootstrapContext:
     """
     Context of bootstrapping one account for one platform; the module-less
-    counterpart of `Overlay`.
+    counterpart of `ModuleContext`.
 
     Attributes:
     ----------

@@ -25,7 +25,7 @@ class ModuleLoad(BaseModel):
     Load `module.py` as part of its directory, treated as a package, and expose its
     `build` function.
 
-    The file must define a function, `build`, which accepts `(overlay, upstream)`;
+    The file must define a function, `build`, which accepts `(context, upstream)`;
     other functions and classes are allowed, imported ones are not counted.
     Loading happens on construction, so a bad file raises ModuleLoadError there.
 
@@ -148,6 +148,6 @@ class ModuleLoad(BaseModel):
         try:
             inspect.signature(_module.build).bind(None, None)
         except TypeError as e:
-            _msg: str = f"{path}: 'build' must accept (overlay, upstream): {e}"
+            _msg: str = f"{path}: 'build' must accept (context, upstream): {e}"
             raise ModuleLoadError(_msg) from e
         return _module.build
